@@ -69,7 +69,7 @@ public static class ContentText
             ["wine_yeast"] = "food.regular_yeast",
             ["wine_berry"] = "food.glowberry",
             ["bottle_hot_sauce"] = "food.hot_sauce",
-            ["edible_mushroom"] = "food.edible_mushroom_meal_cap_edible_dream_cap",
+            ["edible_mushroom"] = "food.meal_cap",
             ["small_meat_cut"] = "food.small_meat_cut_morsel_small_morsel",
             ["alcohol_base"] = "food.alcohol_base_red_imp_beer_nudka_finished",
         };

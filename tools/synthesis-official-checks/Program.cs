@@ -79,6 +79,21 @@ GameItem Add(GameGridInventory inventory, string id, int count = 1, long value =
     if (purity != null) { IngotPurityHelper.InitIngotItem(item); IngotPurityHelper.SetPurity(item, purity); }
     inventory.UncheckedAccept(item); return item;
 }
+foreach (int quality in new[] { 0, 100, 200, 999 })
+{
+    long previous = -1;
+    foreach (string purity in new[] { "INGOT_PURITY_HIGH", "INGOT_PURITY_VERY_HIGH", "INGOT_PURITY_PERFECT" })
+    {
+        var s = Setup(Recipe("P02").MachineId);
+        s.Machine.GetTagReadonly("quality").SetInt(quality);
+        Add(s.Input, SynthesisDefinitions.TitaniumOre.Id, value: 45);
+        Add(s.Input, "metal_ingot", value: 50, purity: purity);
+        Check(SynthesisProduction.TryProcess(s.Machine, s.Battery, s.Input, s.Output, Recipe("P02")), "Titanium alloy production failed");
+        long value = NativeValue(s.Output.childItems.Single());
+        Check(value >= previous, $"Titanium alloy price decreased at quality {quality}, {purity}: {previous} -> {value}");
+        previous = value;
+    }
+}
 {
     var s = Setup(Recipe("P03").MachineId);
     var low = Add(s.Input, "metal_ingot", 2, purity: "INGOT_PURITY_FAIR");

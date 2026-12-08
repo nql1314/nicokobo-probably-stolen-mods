@@ -32,7 +32,11 @@ internal static class SynthesisQuality
             int levels = smelts ? RefinerMetalRules.PurityLevels(baseline, quality, recipe.OutputRule == OutputRule.BlastMetalSmelting)
                 : RefinerPurityRules.PurityLevels(baseline, quality);
             string final = IngotPurityRules.ToNativeTag((IngotPurityGrade)((int)IngotPurityRules.FromNativeTag(baseline) + levels));
-            SetPurity(product, final, smelts ? null : baseline);
+            // Use a fixed reference for alloy pricing: dividing the entire batch
+            // by the input's purity also discounts ore and power, inverting prices.
+            string? pricingBaseline = smelts ? null : product.identifier == SynthesisDefinitions.TitaniumAlloy.Id
+                ? IngotPurityRules.ToNativeTag(IngotPurityGrade.High) : baseline;
+            SetPurity(product, final, pricingBaseline);
         }
         if (SynthesisDefinitions.CarriesMachinedPurity(product.identifier))
         {

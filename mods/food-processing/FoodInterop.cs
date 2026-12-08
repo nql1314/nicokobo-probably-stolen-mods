@@ -35,8 +35,13 @@ internal static class FoodInterop
             return NativeItemText.Name(rule.ResourceId, rule.ResourceId) + " " + rule.Amount + " ml (≥ " + grade + ")";
         }
 
-        var ids = rule.ResourceId == FoodDefinitions.RawMeatTag ? new[] { "small_raw_meat", "raw_meat" }
-            : FoodProcessingRules.ItemInputIds(rule);
+        var ids = rule.ResourceId switch
+        {
+            FoodDefinitions.RawMeatTag => new[] { "small_raw_meat", "raw_meat" },
+            // Neutralized harvests can retain the dream_cap ID under the Meal Cap name.
+            "edible_mushroom" => new[] { "meal_cap" },
+            _ => FoodProcessingRules.ItemInputIds(rule)
+        };
         string Name(string id) => id switch
         {
             "wine_bottle" => FoodText.Get("food.finished_wine"),
