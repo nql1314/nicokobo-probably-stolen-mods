@@ -9,7 +9,7 @@ description: 分阶段研究 Probably Stolen Mod 的实现方式，以可追溯�
 
 ## 范围与执行入口
 
-默认研究输入：`D:\workzone\nicokobo-probably-stolen-mods\mods`。默认知识库：`D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods`。路径可以由用户替换。
+默认研究输入：`D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\mods`。默认知识库：`D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods`。路径可以由用户替换。
 
 - 本 Skill 是研究方法；知识库根目录 `SKILL.md` 和 `scenarios/` 是后续开发使用的成品。
 - 原始事实、Mod 身份、证据和评审保存在 `<知识库>/packages/mod-research/<批次名>/`。该仓库目前忽略 `packages/`，它是本地研究档案，Git 提交不会携带它。跨机器交接时需显式交付研究目录；无需复制整套二进制，只传所需证据并列出缺失原件。

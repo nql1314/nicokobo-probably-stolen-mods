@@ -29,6 +29,7 @@ StockRerollMod currentMod = null;
 {
     currentMod?.OnDisable();
     EmporiumEntry.Instance = new(); StoreUIManager.Instance = new();
+    StockPageHelper.Inventory = new(); StockPageHelper.PageCount = 0;
     PlayerStore.instance = new(); MapUIManager.Instance = new(); DialogUIManager.Instance = new();
     ModHelper.NightShopStock = null;
     NegociationUIManager.Instance = new(); BargainUIManager.Instance = new();
@@ -621,6 +622,41 @@ foreach (var (day, count, choice, expected) in new[]
     UnityEngine.Object.Destroy(selected);
     UnityEngine.EventSystems.EventSystem.current = null; Input.Down = KeyCode.None;
 }
+// Run production reroll code with seller stock held off the visible counters.
+foreach (bool failed in new[] { false, true })
+{
+    var (mod, client, _, front) = Visit();
+    var oldVisible = Item(front);
+    var oldHeld = Item(StockPageHelper.Inventory);
+    StockPageHelper.PageCount = 2;
+    GameItem replacement = null;
+    client.OnArrival = Supply(() =>
+    {
+        replacement = Item(StockPageHelper.Inventory);
+        if (failed) throw new InvalidOperationException("fixture generator failure after paging an item");
+    });
+    mod.RerollCurrentStock();
+    if (failed)
+        Check(front.childItems.SequenceEqual(new[] { oldVisible })
+            && StockPageHelper.GetHeldItems(client).SequenceEqual(new[] { oldHeld }) && replacement.Destroyed,
+            "A failed reroll must remove partial paged stock and restore the original visible and held items.");
+    else
+        Check(StockPageHelper.GetHeldItems(client).SequenceEqual(new[] { replacement }) && oldVisible.Destroyed && oldHeld.Destroyed,
+            "A successful reroll must count paged replacements and remove all old stock, including held pages.");
+}
+
+{
+    var (mod, client, _, front) = Visit();
+    var oldVisible = Item(front);
+    var oldHeld = Item(StockPageHelper.Inventory);
+    StockPageHelper.PageCount = 1;
+    bool generated = false;
+    client.OnArrival = Supply(() => generated = true);
+    mod.RerollCurrentStock();
+    Check(!generated && front.childItems.Single() == oldVisible && StockPageHelper.GetHeldItems(client).Single() == oldHeld,
+        "The sole active page must retain its goods instead of rerolling a layout that vanilla may discard.");
+}
+
 currentMod?.OnDisable();
 
 if (args.Length != 2) throw new ArgumentException("Pass built StockReroll.dll and full-release Assembly-CSharp.dll.");
@@ -649,32 +685,36 @@ using (var game = AssemblyDefinition.ReadAssembly(args[1]))
         "AppraisalServiceHelper.GiveAppraisalFee", "NegociationUIManager.OpenUI", "ModConfigWindow.Open" }),
         "Harmony scope must stay limited to the six observation targets, trade-window guard and config header localization.");
     var policy = Assembly.LoadFile(Path.GetFullPath(args[0])).GetType("StockReroll.StockCallbackPolicy", true);
-    var callbacks = (HashSet<string>)policy.GetField("SupplyCallbacks", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+    bool pagedStock = game.MainModule.GetType("StockPageHelper") != null;
+    string policyField = pagedStock ? "SupplyCallbacks" : "LegacySupplyCallbacks";
+    var callbacks = (HashSet<string>)policy.GetField(policyField, BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
     // These full-release suppliers were absent even though every old policy
     // entry still existed. Check coverage against the production policy.
     foreach (string callback in new[]
     {
-        "StoreClientListSupplier+<>c.<CreateHypertechSmuggler>b__32_0",
+        pagedStock ? "StoreClientListSupplier+<>c.<CreateHypertechSmuggler>b__42_0" : "StoreClientListSupplier+<>c.<CreateHypertechSmuggler>b__32_0",
         "StoreClientListSupplier+<>c.<CreateCourrierBeer>b__0_0",
         "StoreClientListSupplier+<>c.<CreateCourrierMining>b__2_0",
         "StoreClientListSupplier+<>c.<CreateCourrierChem>b__4_0",
         "StoreClientListSupplier+<>c.<CreateCourrierPharma>b__6_0",
-        "StoreClientListSupplier+<>c__DisplayClass16_0.<CreateScavGenericSeller>b__0",
-        "StoreClientListSupplier+<>c__DisplayClass27_0.<CreateThiefGenericSeller>b__0",
-        "StoreClientListSpec+<>c.<CreateRetiredAquafarmer>b__6_0",
-        "StoreClientListSpec+<>c.<CreateScalper>b__15_1",
+        pagedStock ? "StoreClientListSupplier+<>c__DisplayClass25_0.<CreateScavGenericSeller>b__0" : "StoreClientListSupplier+<>c__DisplayClass16_0.<CreateScavGenericSeller>b__0",
+        pagedStock ? "StoreClientListSupplier+<>c__DisplayClass37_0.<CreateThiefGenericSeller>b__0" : "StoreClientListSupplier+<>c__DisplayClass27_0.<CreateThiefGenericSeller>b__0",
+        pagedStock ? "StoreClientListSpec+<>c.<CreateRetiredAquafarmer>b__26_0" : "StoreClientListSpec+<>c.<CreateRetiredAquafarmer>b__6_0",
+        pagedStock ? "StoreClientListSpec+<>c.<CreateScalper>b__35_1" : "StoreClientListSpec+<>c.<CreateScalper>b__15_1",
         "StoreClientListAppraisal+<>c.<CreateAppraisalRandom>b__3_0",
         "StoreClientListWanted+<>c.<CreateWanted1Return>b__5_0",
         "StoreClientListWanted+<>c.<CreateWanted2Return>b__9_0",
         "StoreClientUniqueList+<>c.<CreateGeorgioLuckSale>b__8_0",
         "StoreClientUniqueList+<>c.<Nellis3>b__86_0",
         "StoreClientUniqueList+<>c.<GrandpaCheng3>b__92_0",
-        "StoreClientList+<>c__DisplayClass54_0.<CreateInsScav>b__0",
-        "StoreClientList+<>c.<CreateLotteryRep>b__86_2",
-        "StoreClientList+<>c.<CreateLotteryRep>b__86_3",
+        pagedStock ? "StoreClientList+<>c__DisplayClass62_0.<CreateInsScav>b__0" : "StoreClientList+<>c__DisplayClass54_0.<CreateInsScav>b__0",
+        pagedStock ? "StoreClientList+<>c.<CreateLotteryRep>b__94_2" : "StoreClientList+<>c.<CreateLotteryRep>b__86_2",
+        pagedStock ? "StoreClientList+<>c.<CreateLotteryRep>b__94_3" : "StoreClientList+<>c.<CreateLotteryRep>b__86_3",
     })
         Check(callbacks.Contains(callback), "Full-release supplier cannot reroll: " + callback);
-    Check(callbacks.Count == 110, "The reviewed supply policy lost entries.");
+    if (pagedStock)
+        Check(callbacks.Contains("StoreClientList+<>c.<CreateRuinedMachineScav>b__51_0"), "The new ruined-machine seller cannot reroll.");
+    Check(callbacks.Count == (pagedStock ? 111 : 110), "The reviewed supply policy lost entries.");
     foreach (string callback in callbacks)
     {
         int separator = callback.LastIndexOf('.');

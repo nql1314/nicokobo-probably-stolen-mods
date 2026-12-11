@@ -251,11 +251,12 @@ public static class WaterHelper
     public static (GameItem Item, string LiquidId) LastPureFill;
     public static void AddMaxLiquid(GameItem item, string liquidId) => LastPureFill = (item, liquidId);
     public const int NUDKA_ALCOHOL_PERCENT = 45;
-    public static int GetTotalCapacityML(GameItem item) => item.GetTagReadonly("LIQUID_CONTAINER_CAPACITY").GetInt() / 1000;
+    public static int GetTotalCapacity(GameItem item) => item.GetTagReadonly("LIQUID_CONTAINER_CAPACITY").GetInt();
+    public static int GetTotalCapacityML(GameItem item) => GetTotalCapacity(item) / 1000;
     public static int GetCurrentCapacityUL(GameItem item) => Liquid.Liquids.Sum(liquid => item.GetTagReadonly(liquid.currentPart).GetInt());
     public static void RemoveExcessLiquid(GameItem item)
     {
-        int excess = GetCurrentCapacityUL(item) - GetTotalCapacityML(item) * 1000;
+        int excess = GetCurrentCapacityUL(item) - GetTotalCapacity(item);
         foreach (var liquid in Liquid.Liquids)
         {
             int remove = Math.Min(Math.Max(0, excess), item.GetTagReadonly(liquid.currentPart).GetInt());
@@ -270,7 +271,7 @@ public static class WaterHelper
     public static void FillWithPureWater(GameItem item)
     {
         EmptyContainer(item);
-        item.ModifyTag("water", tag => tag.Enable().SetInt(GetTotalCapacityML(item) * 1000));
+        item.ModifyTag("water", tag => tag.Enable().SetInt(GetTotalCapacity(item)));
     }
     public static void FillWithHighQualityWater(GameItem item) => FillWithPureWater(item);
     public static void FillWithBaseWater(GameItem item) => FillWithPureWater(item);
@@ -282,6 +283,9 @@ public static class WaterHelper
     public static void FillWithRustWaterLowEnd(GameItem item) => FillWithPureWater(item);
     public static void FillWithGutterflow(GameItem item) => FillWithPureWater(item);
     public static void FillWithNutrientSolution(GameItem item, int amount) => FillWithPureWater(item);
+    public static void AddLiquid(GameItem item, string id, int ul) =>
+        item.ModifyTag(id, tag => tag.Enable().SetInt(tag.GetInt() + ul));
+    public static void AddWater(GameItem item, int quality, int ul) => AddLiquid(item, "water", ul);
     public static void PourNudka(GameItem item) => FillWithPureWater(item);
     public static void PourSpirit(GameItem item, int ml, int alcoholPercent)
     {

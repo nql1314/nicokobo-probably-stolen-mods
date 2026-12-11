@@ -120,9 +120,17 @@ namespace NicoItemManager
             WaterHelper.FillWithGhostwaterHighEnd, WaterHelper.FillWithGhostwater, WaterHelper.FillWithGhostwaterLowEnd,
             WaterHelper.FillWithRustWaterHighEnd, WaterHelper.FillWithRustWater, WaterHelper.FillWithRustWaterLowEnd,
             WaterHelper.FillWithGutterflow,
-            item => WaterHelper.FillWithNutrientSolution(item, WaterHelper.GetTotalCapacityML(item) * 1000),
-            item => WaterHelper.PourSpirit(item, WaterHelper.GetTotalCapacityML(item), WaterHelper.NUDKA_ALCOHOL_PERCENT)
+            item => WaterHelper.FillWithNutrientSolution(item, WaterHelper.GetTotalCapacity(item)),
+            FillWithNudka
         }.Concat(pureLiquids.Select(liquid => new Action<GameItem>(item => WaterHelper.AddMaxLiquid(item, liquid.identifier)))).ToArray();
+        static void FillWithNudka(GameItem item)
+        {
+            int capacity = WaterHelper.GetTotalCapacity(item);
+            int alcohol = (int)((long)capacity * WaterHelper.NUDKA_ALCOHOL_PERCENT / 100);
+            WaterHelper.AddLiquid(item, "alcohol", alcohol);
+            WaterHelper.AddWater(item, 2, capacity - alcohol);
+        }
+
         internal static void Refresh(GameItem item) => WaterFeatureHelper.InitWaterFeature(item, isExpose: true);
         internal static List<string> Labels()
         {

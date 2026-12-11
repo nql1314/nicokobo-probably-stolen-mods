@@ -214,8 +214,8 @@ namespace NicoItemManager
             builder.AddLabel(Text.Get("liquid_container"));
             Label(builder.Last, 19);
             builder.BeginRow(10);
-            NumberField(builder, Text.Get("capacity_ml"), value => editor.SetCapacity(ParseInt(value)), out capacityInput);
-            NumberField(builder, Text.Get("amount_ml"), value => editor.SetLiquidAmount(ParseInt(value)), out liquidAmountInput);
+            NumberField(builder, Text.Get("capacity_ml"), value => editor.SetCapacity(ParseLiquidVolume(value)), out capacityInput);
+            NumberField(builder, Text.Get("amount_ml"), value => editor.SetLiquidAmount(ParseLiquidVolume(value)), out liquidAmountInput);
             builder.AddButton(Text.Get("empty"), () => ApplyEditor(editor.EmptyLiquid));
             builder.Last.SetFixedWidth(120);
             builder.End();
@@ -370,8 +370,8 @@ namespace NicoItemManager
                 }
                 if (editor.IsLiquid)
                 {
-                    SetInput(capacityInput, WaterHelper.GetTotalCapacityML(item).ToString(CultureInfo.InvariantCulture));
-                    SetInput(liquidAmountInput, WaterHelper.GetCurrentCapacityML(item).ToString(CultureInfo.InvariantCulture));
+                    SetInput(capacityInput, (WaterHelper.GetTotalCapacity(item) / 1000m).ToString(CultureInfo.InvariantCulture));
+                    SetInput(liquidAmountInput, (WaterHelper.GetCurrentCapacityUL(item) / 1000m).ToString(CultureInfo.InvariantCulture));
                 }
                 foreach (var field in propertyValues)
                     if (field.Key.input != null) SetInput(field.Key, field.Value());
@@ -392,6 +392,11 @@ namespace NicoItemManager
             field.dropdown.SetValueWithoutNotify(Math.Max(0, index));
             field.dropdown.RefreshShownValue();
         }
+        static decimal ParseLiquidVolume(string value) =>
+            decimal.TryParse(value, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign
+                | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite, CultureInfo.InvariantCulture, out decimal amount)
+                ? amount : -1m;
+
         static int ParseInt(string value) => int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number)
             ? number : throw new InvalidOperationException(Text.Get("enter_a_valid_integer"));
         static long ParseLong(string value) => long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long number)

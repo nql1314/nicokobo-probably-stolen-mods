@@ -516,6 +516,21 @@ using (var draft = new ItemEditor("bottle"))
     Check(draft.Item.GetTagReadonly("alcohol").GetInt() == 22500 && WaterHelper.GetCurrentCapacityUL(draft.Item) == 50000,
         "The spirit preset must fill even small containers using its alcohol ratio instead of requiring a fixed 750 mL bottle.");
 }
+using (var draft = new ItemEditor("bottle"))
+{
+    draft.SetCapacity(0.1m);
+    draft.FillLiquid(11);
+    Check(WaterHelper.GetTotalCapacity(draft.Item) == 100 && WaterHelper.GetCurrentCapacityUL(draft.Item) == 100
+        && draft.Item.GetTagReadonly("alcohol").GetInt() == 45,
+        "A 0.1 mL liquid container must fill to its real capacity and preserve the preset alcohol ratio.");
+    draft.SetLiquidAmount(0.02m);
+    Check(WaterHelper.GetCurrentCapacityUL(draft.Item) == 20,
+        "Editing a sub-milliliter amount must write the requested microliters.");
+    bool rejected = false;
+    try { draft.SetLiquidAmount(0.0005m); } catch (InvalidOperationException) { rejected = true; }
+    Check(rejected && WaterHelper.GetCurrentCapacityUL(draft.Item) == 20,
+        "Fractional microliters must be rejected without mutating the mixture.");
+}
 inventory = Reset();
 result = ItemSpawner.Spawn("sample", 1, configure: item => throw new InvalidOperationException("configuration failed"));
 Check(!result.Success && result.SpawnedCount == 0 && DirectoryMaster.Created.Single().Destroyed,

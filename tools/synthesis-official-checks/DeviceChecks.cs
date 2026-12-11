@@ -145,6 +145,14 @@ internal static class DeviceChecks
         StoreStation.Day++; SynthesisRobots.Night();
         check(SynthesisRobots.Battery(robot).childItem!.GetTagReadonly("energy").GetInt() == 50, "New night was incorrectly deduplicated");
 
+        Reset(); robot = Robot(); PlayerStore.Instance.Items.Add(robot);
+        var parked = Robot(); var unownedParked = Robot();
+        GeneralHelper.SetItemOwned(unownedParked, false);
+        SynthesisRobots.Night(new[] { robot, parked, unownedParked });
+        check(SynthesisRobots.Cargo(robot).childItems.Count > 0 && SynthesisRobots.Cargo(parked).childItems.Count > 0 &&
+            SynthesisRobots.Cargo(unownedParked).childItems.Count == 0 && PowerHelper.DrawCalls == 2,
+            "Night shift must work for owned robots both in the store and in the parked stash, once each");
+
         // Repair/upgrade consume actual owned resources and roll back failed state writes.
         foreach (string action in new[] { "repair", "scanner", "drill", "rollback" })
         {

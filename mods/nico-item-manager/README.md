@@ -2,7 +2,7 @@
 
 ## 当前版本与发布说明
 
-当前源码版本 **1.3.9**，适用于正式版 **0.46D / Steam Build 26525552**。[Steam 创意工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3829006987)
+当前源码版本 **1.3.10**，适用于正式版 **0.46D / Steam Build 26525552**。[Steam 创意工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3829006987)
 
 - 右键背包或自己桌面的自有物品，选择「物品管理」。也可悬停在物品上按 End 进入同一编辑页。
 - 只应用修改过的字段，保留原物品身份、位置与内容；关闭或取消丢弃草稿。
@@ -10,7 +10,7 @@
 
 完整变更见 [change.log](change.log)。
 
-Workshop release **1.3.9** adds the End shortcut for editing owned items and fixes the Manage item row shifting during menu refreshes. [Bilingual release notes](change.log)
+Workshop release **1.3.10**. [Bilingual release notes](change.log)
 
 1.3.6 新增实物编辑页的「复制指定数量／复制整叠」及放置位置选择，复制实物当前状态；未应用的编辑须先应用，非空容器须先取空。2026-11-07 版本号提升前的 1.3.5 构建曾通过仓库打包脚本安装到正式版游戏并核对文件；本次发布未重新安装或执行原生测试。
 

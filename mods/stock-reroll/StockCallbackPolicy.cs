@@ -3,61 +3,74 @@ using System.Collections.Generic;
 
 namespace StockReroll
 {
-    // Native supply callbacks established on Build 26284217; signatures and stock
-    // calls rechecked against full-release Build 26317870. Do not
+    // Native supply callbacks rechecked against 100-Rev13 and 101-Rev2.
+    // The exact compiler-generated identities differ between these builds. Do not
     // approve a whole client family: its other actions can spend cash, leave,
     // change visit counters, grant rewards or advance a tutorial.
     internal static class StockCallbackPolicy
     {
-        static readonly HashSet<string> SupplyCallbacks = CreateCallbacks();
+        static class GameVersion
+        {
+            internal static readonly bool Uses101Callbacks = ModReflect.FindType("ModGameVersion") != null
+                && ModReflect.StaticMethod<Func<string, bool>>(typeof(ModHelper), "IsGameVersionAtLeast")("1.0.1");
+        }
+
+        static readonly HashSet<string> SupplyCallbacks = CreateCallbacks(beta: true);
+        static readonly HashSet<string> LegacySupplyCallbacks = CreateCallbacks(beta: false);
 
         internal static bool IsSupply(string declaringType, string method)
         {
             return declaringType != null && method != null
-                && SupplyCallbacks.Contains(declaringType + "." + method);
+                && (GameVersion.Uses101Callbacks ? SupplyCallbacks : LegacySupplyCallbacks).Contains(declaringType + "." + method);
         }
 
-        static HashSet<string> CreateCallbacks()
+        static HashSet<string> CreateCallbacks(bool beta)
         {
             var callbacks = new HashSet<string>(StringComparer.Ordinal);
+            string Lambda(string factory, int legacy, int current, int action = 0) =>
+                $"<{factory}>b__{(beta ? current : legacy)}_{action}";
+            string Closure(string type, int legacy, int current) =>
+                $"{type}+<>c__DisplayClass{(beta ? current : legacy)}_0";
+
             Add(callbacks, "StoreClientList+<>c",
                 "<CreateJunker>b__19_0", "<CreateFarmerClientStandard>b__21_0",
                 "<CreateStampSeller>b__22_0", "<CreateInventor>b__23_0",
-                "<CreateInventorStorage>b__39_0", "<CreateShadyPharmacist>b__42_0",
-                "<CreateScrapper>b__43_0", "<CreateMiner>b__46_0",
-                "<CreateThief>b__56_0", "<CreatePettyThief>b__57_0",
-                "<CreateFoodThief>b__58_0", "<CreateSupplier>b__61_0",
-                "<CreateSupplierIntro>b__62_0", "<CreateWaterSeller>b__63_0",
-                "<CreateScavBlood>b__68_0", "<CreateGunsmith>b__73_0",
-                "<CreateLowerLevelRareMerchant>b__74_0", "<CreateRareLowerLevelChemist>b__75_0",
-                "<CreateSecSurplusMerchant>b__76_0", "<CreateBrokeUpperLevel>b__79_0",
-                "<CreateLotteryRep>b__86_2", "<CreateLotteryRep>b__86_3");
+                Lambda("CreateInventorStorage", 39, 42), Lambda("CreateShadyPharmacist", 42, 45),
+                Lambda("CreateScrapper", 43, 46), Lambda("CreateMiner", 46, 54),
+                Lambda("CreateThief", 56, 64), Lambda("CreatePettyThief", 57, 65),
+                Lambda("CreateFoodThief", 58, 66), Lambda("CreateSupplier", 61, 69),
+                Lambda("CreateSupplierIntro", 62, 70), Lambda("CreateWaterSeller", 63, 71),
+                Lambda("CreateScavBlood", 68, 76), Lambda("CreateGunsmith", 73, 81),
+                Lambda("CreateLowerLevelRareMerchant", 74, 82), Lambda("CreateRareLowerLevelChemist", 75, 83),
+                Lambda("CreateSecSurplusMerchant", 76, 84), Lambda("CreateBrokeUpperLevel", 79, 87),
+                Lambda("CreateLotteryRep", 86, 94, 2), Lambda("CreateLotteryRep", 86, 94, 3));
             Add(callbacks, "StoreClientList+<>c__DisplayClass20_0", "<CreateJunkerSellOnly>b__0");
-            Add(callbacks, "StoreClientList+<>c__DisplayClass45_0", "<CreateLowerLevelChemist>b__0");
-            Add(callbacks, "StoreClientList+<>c__DisplayClass49_0", "<CreateScavGeneral>b__0");
-            Add(callbacks, "StoreClientList+<>c__DisplayClass51_0", "<CreateScavCrate>b__0");
-            Add(callbacks, "StoreClientList+<>c__DisplayClass54_0", "<CreateInsScav>b__0");
+            Add(callbacks, Closure("StoreClientList", 45, 53), "<CreateLowerLevelChemist>b__0");
+            Add(callbacks, Closure("StoreClientList", 49, 57), "<CreateScavGeneral>b__0");
+            Add(callbacks, Closure("StoreClientList", 51, 59), "<CreateScavCrate>b__0");
+            Add(callbacks, Closure("StoreClientList", 54, 62), "<CreateInsScav>b__0");
+            if (beta) Add(callbacks, "StoreClientList+<>c", "<CreateRuinedMachineScav>b__51_0");
             Add(callbacks, "StoreClientListAppraisal+<>c", "<CreateAppraisal1>b__0_0", "<CreateAppraisalRandom>b__3_0");
             Add(callbacks, "StoreClientListBarter+<>c", "<CreateAddictBlood>b__3_0", "<CreateScavBarter>b__4_0");
             Add(callbacks, "StoreClientListBarter+<>c__DisplayClass6_0", "<CreateLowerLevelChemistBarter>b__0");
-            Add(callbacks, "StoreClientListCartel+<>c", "<CreateShadyFarmer>b__20_0");
+            Add(callbacks, "StoreClientListCartel+<>c", Lambda("CreateShadyFarmer", 20, 22));
             Add(callbacks, "StoreClientListEvent+<>c",
                 "<CreateIceMiner>b__2_0", "<CreateScavengerHouseholdClient>b__8_0",
                 "<CreatePanicBuyerClient>b__11_0", "<CreateCorporateBuyerClient>b__13_0",
                 "<CreateGenericWaterBuyer>b__14_0", "<CreateFarmerSeedClient>b__21_0",
                 "<CreateClinicVolunteerClient>b__27_0");
             Add(callbacks, "StoreClientListGun+<>c",
-                "<CreateLLGunSeller>b__28_0", "<CreateMercGunSeller>b__29_0", "<CreateULGunSeller>b__30_0");
+                Lambda("CreateLLGunSeller", 28, 55), Lambda("CreateMercGunSeller", 29, 56), Lambda("CreateULGunSeller", 30, 57));
             Add(callbacks, "StoreClientListMinor+<>c",
                 "<CreateNurse1>b__5_0", "<CreateScavWater>b__7_0", "<CreateScavHaul>b__8_0",
                 "<CreateSalvagePilot>b__14_0", "<CreateOldScav>b__17_0", "<CreateFarmerMinor>b__19_0",
                 "<CreatePeatClient>b__21_0", "<CreateConspiracyClient>b__22_0", "<CreateRadioactiveWasteCustomer>b__24_0");
             Add(callbacks, "StoreClientListRev+<>c", "<CreateRevRaider>b__0_0", "<CreateRevQuartermaster>b__1_0");
             Add(callbacks, "StoreClientListSpec+<>c",
-                "<CreateRetiredGunsmith>b__2_0", "<CreateRetiredFarmer>b__3_0", "<CreateRetiredRancher>b__7_0",
-                "<CreateRetiredWaterMerchant>b__8_0", "<CreateRetiredWinemaker>b__9_0",
-                "<CreateRetiredJunker>b__10_0", "<CreateRetiredChemist>b__12_0",
-                "<CreateRetiredAquafarmer>b__6_0", "<CreateScalper>b__15_1");
+                Lambda("CreateRetiredGunsmith", 2, 23), Lambda("CreateRetiredFarmer", 3, 24), Lambda("CreateRetiredRancher", 7, 27),
+                Lambda("CreateRetiredWaterMerchant", 8, 28), Lambda("CreateRetiredWinemaker", 9, 29),
+                Lambda("CreateRetiredJunker", 10, 30), Lambda("CreateRetiredChemist", 12, 32),
+                Lambda("CreateRetiredAquafarmer", 6, 26), Lambda("CreateScalper", 15, 35, 1));
             Add(callbacks, "StoreClientListSurplus+<>c",
                 "<CreateFoodSurplusClient>b__0_0", "<CreateFoodSurplusClient>b__0_1",
                 "<CreateMedicalSurplusClient>b__1_0", "<CreateMedicalSurplusClient>b__1_1",
@@ -67,9 +80,9 @@ namespace StockReroll
             Add(callbacks, "StoreClientListSupplier+<>c",
                 "<CreateCourrierBeer>b__0_0", "<CreateCourrierMining>b__2_0",
                 "<CreateCourrierChem>b__4_0", "<CreateCourrierPharma>b__6_0",
-                "<CreateHypertechSmuggler>b__32_0");
-            Add(callbacks, "StoreClientListSupplier+<>c__DisplayClass16_0", "<CreateScavGenericSeller>b__0");
-            Add(callbacks, "StoreClientListSupplier+<>c__DisplayClass27_0", "<CreateThiefGenericSeller>b__0");
+                Lambda("CreateHypertechSmuggler", 32, 42));
+            Add(callbacks, Closure("StoreClientListSupplier", 16, 25), "<CreateScavGenericSeller>b__0");
+            Add(callbacks, Closure("StoreClientListSupplier", 27, 37), "<CreateThiefGenericSeller>b__0");
             Add(callbacks, "StoreClientListTier+<>c",
                 "<CreateWaterScavenger>b__10_0", "<CreateThirstySpacer>b__11_0", "<CreateHydrationSeeker>b__12_0",
                 "<CreateWaterShopper>b__13_0", "<CreateWaterStockPiler>b__14_0");

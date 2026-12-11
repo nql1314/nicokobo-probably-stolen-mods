@@ -162,14 +162,24 @@ internal static class MatrixWaterSupplyCountPatch
 [HarmonyPatch(typeof(MachineDesequencer), nameof(MachineDesequencer.FinishDesequencer))]
 internal static class MatrixDecodeFinishPatch
 {
-    internal sealed record Before(GameItem? Input, GameItem? Output, string Target);
-    private static void Prefix(GameItem __0, GameSlotInventory __1, GameSlotInventory __2, out Before __state) =>
-        __state = new(__1.childItem, __2.childItem, __0.GetTagReadonly("DESEQUENCER_TARGET_ID_TAG").GetString());
+    private const string HackedCardTag = "HACKED_KEYCARD_TAG";
+    private const string ChargesTag = "HACKED_KEYCARD_CHARGES_STRING";
+    internal sealed record Before(GameItem? Input, GameItem? Output, string Target, string? Charges);
+    private static void Prefix(GameItem __0, GameSlotInventory __1, GameSlotInventory __2, out Before __state)
+    {
+        var input = __1.childItem;
+        __state = new(input, __2.childItem, __0.GetTagReadonly("DESEQUENCER_TARGET_ID_TAG").GetString(),
+            input?.IsTag(HackedCardTag) == true ? input.GetTagReadonly(ChargesTag).GetString() : null);
+    }
     private static void Postfix(GameItem __0, GameSlotInventory __1, GameSlotInventory __2, Before __state)
     {
-        if (!MatrixMod.Active || __state.Input == null || __state.Input.parentInventory == __1 ||
-            __2.childItem is not { } product || product == __state.Output || product.identifier != __state.Target || product.unitCount <= 0) return;
-        MatrixMachines.Installed(__0, "S09").FirstOrDefault()?.ModifyTag(MatrixMachines.CacheTag, tag => tag.Enable().SetString(__state.Target));
+        if (!MatrixMod.Active || __state.Input is not { } input) return;
+        // Newer games can write a permission to the same card without creating an output item.
+        bool written = input.IsTag(HackedCardTag) && input.GetTagReadonly(ChargesTag).GetString() != __state.Charges;
+        bool decoded = input.parentInventory != __1 && __2.childItem is { } product &&
+            product != __state.Output && product.identifier == __state.Target && product.unitCount > 0;
+        if (written || decoded)
+            MatrixMachines.Installed(__0, "S09").FirstOrDefault()?.ModifyTag(MatrixMachines.CacheTag, tag => tag.Enable().SetString(__state.Target));
     }
 }
 [HarmonyPatch(typeof(MachineProgressHelper), nameof(MachineProgressHelper.ContinueProgressTypeMachine))]

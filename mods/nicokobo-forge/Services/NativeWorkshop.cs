@@ -226,8 +226,11 @@ internal static class NativeWorkshop
     private static void Recover()
     {
         if (!Current() || _blocked || _state!.Pending is not { } pending) return;
-        // Never create replacements: a saved partial delivery keeps its exact receipt.
-        var owned = _store!.FindAllItem().Where(GeneralHelper.IsItemOwned)
+        // On builds with a hidden stash, parked items are outside the shop's inventory tree.
+        IEnumerable<GameItem> items = _store!.FindAllItem();
+        if (ModReflect.FindType("HiddenStashHelper") is { } stash)
+            items = items.Concat((List<GameItem>)ModReflect.CallStatic(stash, "GetParkedItems"));
+        var owned = items.Where(GeneralHelper.IsItemOwned)
             .Select(item => new RewardReceipt(item.identifier, item.GetUniqueID(), item.unitCount));
         if (!AchievementRules.ReceiptsMatch(pending, owned))
         {

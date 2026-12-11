@@ -91,13 +91,14 @@ internal static class SynthesisRobots
         if (!Matches()) throw new InvalidOperationException("Robot storage shape readback failed");
     }
 
-    internal static void Night()
+    internal static void Night(IEnumerable<GameItem>? parkedItems = null)
     {
         var store = SynthesisMod.Store;
         if (store == null) return;
         string night = ScavengingRobotRules.NightKey(store.saveSlotId, store.runID, StoreStation.GetDayCounter());
         if (night.Length == 0) return;
-        var robots = store.FindAllItem().Where(item => IsRobot(item) && item.unitCount == 1 && GeneralHelper.IsItemOwned(item)).Distinct().ToArray();
+        var robots = store.FindAllItem().Concat(parkedItems ?? Array.Empty<GameItem>())
+            .Where(item => IsRobot(item) && item.unitCount == 1 && GeneralHelper.IsItemOwned(item)).Distinct().ToArray();
         if (robots.Length == 0) return;
         int attempts;
         bool previous = ReadingQuota;

@@ -24,7 +24,8 @@ internal static class Program
         NativeWorkshop.Install();
         Run("opening the workshop recognizes an already-owned store", StoreOwnership);
         Run("load duplicate slots preserve completed/claimed state", Duplicate);
-        Run("pending migration waits for inventory recovery without replacement", Pending);
+        Run("pending migration waits for inventory recovery without replacement", () => Pending(false));
+        Run("pending migration recognizes rewards parked in the hidden stash", () => Pending(true));
         Run("cross-slot outside synchronous Normal remains rejected", OrdinaryContexts);
         Run("invalid loaded records remain unchanged", InvalidRecords);
         Run("loaded identity changes reject the migration", IdentityChanges);
@@ -48,6 +49,7 @@ internal static class Program
         var store = PlayerStore.Instance = new() { runID = run, saveSlotId = slot };
         store.modData.Add(AchievementRules.SaveKey, json);
         EmporiumEntry.Instance = new();
+        HiddenStashHelper.ParkedItems.Clear();
         DirectoryMaster.Created = 0;
         return store;
     }
@@ -106,7 +108,7 @@ internal static class Program
         Expect(Json(original) == source && original.modData.Writes == originalWrites, "Same-slot load rewrote its historical state");
         Reject(() => AchievementRules.Decode(source, "run-a", 5), "Strict Decode accepted cross-slot state");
     }
-    private static void Pending()
+    private static void Pending(bool useHiddenStash)
     {
         var receipts = Enumerable.Range(0, 10).Select(i => new RewardReceipt(i < 5 ? "serum_green" : "serum_red", 200 + i, 1)).ToArray();
         var before = Progress(2) with { Pending = new("rat_800g", receipts) };
@@ -121,8 +123,11 @@ internal static class Program
         store.Items.RemoveAt(9);
         OfficialWorkshopApi.Opened();
         Expect(State(store).Pending != null && DirectoryMaster.Created == 0, "Missing pending item was replaced or finalized");
-        store.Items.Add(new() { identifier = receipts[9].ItemId, uniqueId = receipts[9].Uid });
-        OfficialWorkshopApi.Opened();
+        var inventory = useHiddenStash ? HiddenStashHelper.ParkedItems : store.Items;
+        inventory.Add(new() { identifier = receipts[9].ItemId, uniqueId = receipts[9].Uid });
+        ModReflect.HasHiddenStash = useHiddenStash;
+        try { OfficialWorkshopApi.Opened(); }
+        finally { ModReflect.HasHiddenStash = false; }
         Expect(State(store).Pending == null && State(store).Claimed.Contains("rat_800g"), "Complete original receipt was not recovered");
         Expect(NativeVictoryBudget.Active, "Confirmed recovered victory claim did not reactivate budget");
         string final = Json(store); int writes = store.modData.Writes;

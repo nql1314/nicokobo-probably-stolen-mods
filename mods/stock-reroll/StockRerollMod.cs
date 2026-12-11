@@ -204,7 +204,13 @@ namespace StockReroll
                 int oldFrontCount = oldFrontStock.Count;
                 var originalGridItems = CollectItemReferences(customerInventory);
                 var originalFrontItems = CollectItemReferences(frontInventory);
-                int oldCount = oldGridCount + oldFrontCount;
+                var pages = new StockPages(client);
+                if (!pages.CanDetach)
+                {
+                    Reject(S.CouldNotDetachStock);
+                    return;
+                }
+                int oldCount = oldGridCount + oldFrontCount + pages.OldCount;
                 if (oldCount == 0)
                 {
                     Reject(S.NoCustomerStock);
@@ -232,12 +238,14 @@ namespace StockReroll
                 bool committed = false;
                 int newGridCount = 0;
                 int newFrontCount = 0;
+                int newHeldCount = 0;
                 bool wasWholesale = client.isOfferWholesale;
                 int wholesaleDiscount = client.wholesaleDiscount;
                 try
                 {
                     if (!DetachItems(customerInventory, oldGridStock)
-                        || !DetachItems(frontInventory, oldFrontStock))
+                        || !DetachItems(frontInventory, oldFrontStock)
+                        || !pages.Detach())
                     {
                         Reject(S.CouldNotDetachStock);
                         return;
@@ -248,7 +256,8 @@ namespace StockReroll
 
                     newGridCount = CountUnowned(customerInventory);
                     newFrontCount = CountUnowned(frontInventory);
-                    if (newGridCount + newFrontCount == 0)
+                    newHeldCount = pages.NewCount;
+                    if (newGridCount + newFrontCount + newHeldCount == 0)
                     {
                         Reject(S.EmptyResult);
                         return;
@@ -266,24 +275,29 @@ namespace StockReroll
                     if (!committed)
                     {
                         try { RollbackStock(customerInventory, oldGridStock, originalGridItems); }
-                        finally { RollbackStock(frontInventory, oldFrontStock, originalFrontItems); }
+                        finally
+                        {
+                            try { RollbackStock(frontInventory, oldFrontStock, originalFrontItems); }
+                            finally { pages.Rollback(); }
+                        }
                     }
                 }
 
                 StockCleanup.Destroy(oldFrontStock);
                 StockCleanup.Destroy(oldGridStock);
+                pages.Commit();
 
                 store.RefreshCounterItem();
                 emporium.Validate(true);
 
                 log.Log(
                     $"Customer reroll generated: id={client.identifier ?? "<null>"}; "
-                    + $"newGrid={newGridCount}; newFront={newFrontCount}.");
+                    + $"newGrid={newGridCount}; newFront={newFrontCount}; newHeld={newHeldCount}.");
 
                 string clientName = string.IsNullOrWhiteSpace(client.displayName)
                     ? client.identifier ?? S.UnknownCustomer
                     : client.displayName;
-                ReportReroll(S.Success(clientName, oldCount, newGridCount + newFrontCount), fee);
+                ReportReroll(S.Success(clientName, oldCount, newGridCount + newFrontCount + newHeldCount), fee);
             }
             catch (Exception exception)
             {
@@ -388,6 +402,14 @@ namespace StockReroll
             return detached == items.Count;
         }
 
+        internal static bool DetachItem(GameInventory inventory, GameItem item)
+        {
+            bool oldOverride = inventory.overrideLockRemove;
+            inventory.overrideLockRemove = true;
+            try { return inventory.Expel(item); }
+            finally { inventory.overrideLockRemove = oldOverride; }
+        }
+
         static void RestoreItems(GameInventory inventory, List<GameItem> items)
         {
             if (inventory == null || items == null)
@@ -450,13 +472,19 @@ namespace StockReroll
             var oldBackStock = CollectUnowned(back, keep);
             var originalItems = CollectItemReferences(inventory);
             var originalBackItems = CollectItemReferences(back);
-            int oldCount = oldStock.Count + oldBackStock.Count;
+            var pages = new StockPages(store.currentClientInstance?.GetClientBlueprint(), keep);
+            if (!pages.CanDetach)
+            {
+                Reject(S.CouldNotDetachStock);
+                return;
+            }
+            int oldCount = oldStock.Count + oldBackStock.Count + pages.OldCount;
             emporium.CloseItemWindowUIWindow();
             bool committed = false;
             int newCount = 0;
             try
             {
-                if (!DetachItems(inventory, oldStock) || !DetachItems(back, oldBackStock))
+                if (!DetachItems(inventory, oldStock) || !DetachItems(back, oldBackStock) || !pages.Detach())
                 {
                     Reject(S.CouldNotDetachStock);
                     return;
@@ -464,7 +492,7 @@ namespace StockReroll
 
                 generate();
 
-                newCount = CountUnowned(inventory, keep) + CountUnowned(back, keep);
+                newCount = CountUnowned(inventory, keep) + CountUnowned(back, keep) + pages.NewCount;
                 if (newCount == 0)
                 {
                     Reject(S.EmptyNightResult);
@@ -483,12 +511,17 @@ namespace StockReroll
                         try { RollbackStock(inventory, oldStock, originalItems); }
                         finally { RollbackStock(back, oldBackStock, originalBackItems); }
                     }
-                    finally { rollback?.Invoke(); }
+                    finally
+                    {
+                        try { pages.Rollback(); }
+                        finally { rollback?.Invoke(); }
+                    }
                 }
             }
 
             StockCleanup.Destroy(oldStock);
             StockCleanup.Destroy(oldBackStock);
+            pages.Commit();
             store.RefreshCounterItem();
             emporium.Validate(true);
             ReportReroll(S.NightShopSuccess(oldCount, newCount), fee);

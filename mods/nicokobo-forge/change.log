@@ -1,4 +1,18 @@
-﻿1.0.13 - 2026-11-16
+﻿1.0.14 - 2026-12-09
+
+[b]简体中文[/b]
+[list]
+[*]当游戏提供隐藏储藏点时，Nico 工坊可确认存放在其中的原奖励物品，避免领取记录卡在待确认状态。
+[*]正式版 0.46D 继续沿用原有领取流程。
+[/list]
+
+[b]English[/b]
+[list]
+[*]When the game provides a hidden stash, Nico Workshop can verify original reward items stored there instead of leaving the claim pending.
+[*]The existing claim flow is unchanged on the 0.46D public build.
+[/list]
+
+1.0.13 - 2026-11-16
 
 [b]简体中文[/b]
 [list]

@@ -185,6 +185,25 @@ public class GameInventory : GraphNodeStorage
     }
 }
 public class GameGridInventory : GameInventory { }
+
+public static class ModReflect
+{
+    public static Type FindType(string name) => name == nameof(StockPageHelper) ? typeof(StockPageHelper) : null;
+    public static TDelegate StaticMethod<TDelegate>(Type type, string name) where TDelegate : Delegate =>
+        type.GetMethod(name).CreateDelegate<TDelegate>();
+    public static object CallStatic(Type type, string name) => type.GetMethod(name).Invoke(null, null);
+    public static T Get<T>(object target, string name) => (T)target.GetType().GetField(name).GetValue(target);
+}
+
+// Port for the game's page inventory; the fixture does not implement native paging/layout.
+public static class StockPageHelper
+{
+    public static GameGridInventory Inventory = new();
+    public static int PageCount;
+    public static List<GameItem> GetHeldItems(StoreClient client) => Inventory.childItems;
+    public static int GetPageCount(StoreClient client) => PageCount;
+    public static void Clear() => PageCount = 0;
+}
 public class Dialogue { public Dialogue nextDialogue; public Action startAction, endAction; public bool isEndActionExecuted; }
 public class DialogUIManager : UnityEngine.Object
 {

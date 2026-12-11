@@ -1,6 +1,6 @@
 # 正式版官方开发流程
 
-本页整理 Rev13 的工程、加载顺序和依赖约定。维护其他构建时按该版程序集核对接口和时序。参见[官方中文指南](https://github.com/dragonpan2/probably-stolen-modding/blob/ae161038c6cfed6725f66cfbc5d6b05406975068/ModdingGuide.zh-CN.md)和[检查基线](release-evidence.md)。
+本页整理内置加载器的工程、加载顺序与依赖约定。维护其他构建时按该版程序集核对接口和时序。参见[官方中文指南](https://github.com/dragonpan2/probably-stolen-modding/blob/2cc18fa0516c7b80673c6996936dd9102e6523d3/ModdingGuide.zh-CN.md)和[检查基线](release-evidence.md)。
 
 ## 工程与包
 
@@ -35,11 +35,11 @@ manifest 子元素区分大小写：`ID`、`Name`、`Author`、`ModVersion`、`D
 
 被其他 DLL 引用的库，文件名应与程序集简单名一致。当前 allowlist 和 `ResolveModDependency` 使用文件名去扩展名匹配程序集引用；旧包的 `Forge-版本号.dll` 命名不能直接当作新依赖库名称。版本放到 manifest／发布包名，依赖 DLL 保持实际程序集名。
 
-`GameVersions` 供界面用 `Application.version` 比较兼容标签。实际兼容性按目标 Steam Build 验证。
+从 Rev14 起，`GameVersions` 对比 `ModHelper.GetGameVersion()` 的数字版本；支持精确版本 `1.0.1.2`、前缀 `1.0.1` 及闭区间 `1.0.0 - 1.0.1`，仅改变兼容提示。程序分支用 `ModHelper.IsGameVersionAtLeast("1.0.1")`（需要支持早于 Rev14 的版本时，不可直接依赖该新 API）。Rev13 仍对比旧 `Application.version` 标签。参见[游戏版本](https://github.com/dragonpan2/probably-stolen-modding/blob/2cc18fa0516c7b80673c6996936dd9102e6523d3/ModdingGuide.zh-CN.md#游戏版本)。
 
 ## 生命周期
 
-Rev13 加载链为发现本地／已安装工坊包并解析 manifest → 按前置关系排序 → 启用与信任检查 → `Assembly.LoadFrom` → 找到非抽象 `IMod` 类并无参构造 → `Harmony("mod." + ID).PatchAll(assembly)` → `Init(manifest)` → `OnEnable()` → 加入已登记列表 → 应用保存顺序、检查依赖状态 → 资源加载。
+内置加载链为发现本地／已安装工坊包并解析 manifest → 按前置关系排序 → 启用与信任检查 → `Assembly.LoadFrom` → 找到非抽象 `IMod` 类并无参构造 → `Harmony("mod." + ID).PatchAll(assembly)` → `Init(manifest)` → `OnEnable()` → 加入已登记列表 → 应用保存顺序、检查依赖状态 → 资源加载。
 
 `IMod` 精确签名：
 
@@ -72,7 +72,7 @@ void OnDisable();
 
 ## 前置模组与跨 Mod 调用
 
-- 硬依赖在 `<Prerequisites><Mod>provider_id</Mod></Prerequisites>` 声明提供方 manifest ID。项目对提供方实际 DLL 添加 `Private=false` 的编译引用，发布包只携带自己的 DLL。Rev13 扫描时接受已登记前置清单中的程序集名，加载时先尝试启动前置 Mod，依赖从已运行的前置包目录解析。读取提供方服务也应在其初始化完成后进行。参见[官方依赖章节](https://github.com/dragonpan2/probably-stolen-modding/blob/ae161038c6cfed6725f66cfbc5d6b05406975068/ModdingGuide.zh-CN.md#依赖另一个模组)。
+- 硬依赖在 `<Prerequisites><Mod>provider_id</Mod></Prerequisites>` 声明提供方 manifest ID。项目对提供方实际 DLL 添加 `Private=false` 的编译引用，发布包只携带自己的 DLL。扫描时接受已登记前置清单中的程序集名，加载时先尝试启动前置 Mod，依赖从已运行的前置包目录解析。读取提供方服务也应在其初始化完成后进行。参见[官方依赖章节](https://github.com/dragonpan2/probably-stolen-modding/blob/2cc18fa0516c7b80673c6996936dd9102e6523d3/ModdingGuide.zh-CN.md#依赖另一个模组)。
 - 前置缺失或未启用本身只给提示，实际硬引用仍可能遇到 `unlisted-reference` 或缺少程序集。避免循环前置。菜单显示与后续资源顺序仍按玩家保存顺序处理。Steam 订阅及提供方最低版本需在发布说明中交代。
 - 可选集成用 `Expose(modId, key, service)`、`Lookup<T>(providerId, key)` 或 `IsModRunning(providerId)`。无硬引用时用双方已知的委托类型。按官方契约，消费者须具备提供方清单中的全部能力才能取得服务。按真实需求声明能力，并处理 `Lookup` 返回 `null`（包括缺失服务、类型不匹配或能力不足）。希望无能力的消费者也能访问时，提供方的清单须无额外能力。
 - 通知用 `OnMessage(listenerId, "senderId:channel", handler)`、`OffMessage`、`SendMessage(senderId, channel, payload)`。各 Mod 用自身 ID 注册、暴露和发送，监听方使用约定的频道和负载类型。消息适合通知。需要确定成功的业务仍检查真实返回值或写后状态。被停止的 Mod 的服务与监听会清除。

@@ -18,6 +18,7 @@ namespace BetterMerchantsStockReroll
         Type stashStock;
         static readonly HashSet<GameItem> redirected = new HashSet<GameItem>();
         static bool arriving;
+        static Func<StoreClient, List<GameItem>> getHeldStock;
 
         public void Init(ModManifest modManifest) => manifest = modManifest;
 
@@ -39,6 +40,7 @@ namespace BetterMerchantsStockReroll
             harmony?.UnpatchAll(manifest.ID);
             harmony = null;
             shopType = priceEffects = stashStock = null;
+            getHeldStock = null;
             ClearRedirected(null);
         }
 
@@ -59,6 +61,9 @@ namespace BetterMerchantsStockReroll
 
             // Redirected offers are consumed on arrival. Keep the actual items
             // placed by that call so a reroll does not erase a one-time offer.
+            var pageHelper = ModReflect.FindType("StockPageHelper");
+            if (pageHelper != null)
+                getHeldStock = ModReflect.StaticMethod<Func<StoreClient, List<GameItem>>>(pageHelper, "GetHeldItems");
             harmony = new Harmony(manifest.ID);
             harmony.Patch(ModReflect.Target(redirect, "PlaceAtShop"),
                 prefix: new HarmonyMethod(typeof(BetterMerchantsStock), nameof(BeforeRedirect)),
@@ -86,9 +91,7 @@ namespace BetterMerchantsStockReroll
             if (!arriving)
                 return;
 
-            __state = new HashSet<GameItem>();
-            __state.UnionWith(EmporiumEntry.Instance.frontInvinvElement.childItems);
-            __state.UnionWith(EmporiumEntry.Instance.backInvinvElement.childItems);
+            __state = new HashSet<GameItem>(EnumerateShopStock());
         }
 
         static void AfterRedirect(HashSet<GameItem> __state)
@@ -96,10 +99,22 @@ namespace BetterMerchantsStockReroll
             if (__state == null)
                 return;
 
+            foreach (GameItem item in EnumerateShopStock())
+                if (!__state.Contains(item)) redirected.Add(item);
+        }
+
+        static IEnumerable<GameItem> EnumerateShopStock()
+        {
             foreach (GameItem item in EmporiumEntry.Instance.frontInvinvElement.childItems)
-                if (!__state.Contains(item)) redirected.Add(item);
+                yield return item;
             foreach (GameItem item in EmporiumEntry.Instance.backInvinvElement.childItems)
-                if (!__state.Contains(item)) redirected.Add(item);
+                yield return item;
+
+            // Redirected one-time goods can also have overflowed into a native page.
+            StoreClient client = PlayerStore.Instance?.currentClientInstance?.GetClientBlueprint();
+            if (getHeldStock != null && client != null)
+                foreach (GameItem item in getHeldStock(client))
+                    yield return item;
         }
 
         (Action Generate, Action Rollback, Predicate<GameItem> Keep) GetStock(AfterhourLocation location)

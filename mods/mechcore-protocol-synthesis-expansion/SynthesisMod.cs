@@ -127,7 +127,10 @@ public sealed class SynthesisMod
     private static void Night()
     {
         ManufacturedEffectsRuntime.Night();
-        SynthesisRobots.Night();
+        // The 101 inventory scan omits parked stash items; native night cycles still process them.
+        var parkedItems = ModReflect.FindType("HiddenStashHelper") is { } stash
+            ? (List<GameItem>)ModReflect.CallStatic(stash, "GetParkedItems") : null;
+        SynthesisRobots.Night(parkedItems);
     }
     private static void Tooltip(RichTextBuilder builder, GameItem item)
     {

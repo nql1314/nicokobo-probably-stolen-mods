@@ -219,6 +219,20 @@ Check(placed.Machine.GetTagReadonly("CURRENT_PROCESSING_SPEED_TAG").GetInt()==66
 var failure = new InvalidOperationException("native failure");
 Check(ReferenceEquals(Ports.Hook(typeof(MatrixDecodeProgressPatch),"Finalizer",placed.Machine,progress[1],failure),failure) &&
     placed.Machine.GetTagReadonly("CURRENT_PROCESSING_SPEED_TAG").GetInt()==33,"Cache speed was not restored or native exception was swallowed");
+ResetStore(); placed = Machine("desequencer"); placed.Bay.Add(Item(cache.identifier));
+placed.Machine.ModifyTag("DESEQUENCER_TARGET_ID_TAG", tag => tag.Enable().SetString("eng_keycard"));
+inputSlot = new GameSlotInventory { Parent = placed.Machine };
+outputSlot = new GameSlotInventory { Parent = placed.Machine };
+var hacked = new GameItem { identifier = "hacked_blank_keycard" };
+hacked.EnableTag("HACKED_KEYCARD_TAG"); inputSlot.Add(hacked);
+decode = new object?[] { placed.Machine, inputSlot, outputSlot, null };
+Ports.Hook(typeof(MatrixDecodeFinishPatch), "Prefix", decode);
+Ports.Hook(typeof(MatrixDecodeFinishPatch), "Postfix", placed.Machine, inputSlot, outputSlot, decode[3]);
+Check(!MatrixMachines.CacheHit(placed.Machine), "Unchanged hacked card entered the cache");
+hacked.ModifyTag("HACKED_KEYCARD_CHARGES_STRING", tag => tag.Enable().SetString("LOCK_ID_ENG=1"));
+Ports.Hook(typeof(MatrixDecodeFinishPatch), "Postfix", placed.Machine, inputSlot, outputSlot, decode[3]);
+Check(MatrixMachines.CacheHit(placed.Machine), "Successful in-place hacked-card write did not enter the cache");
+
 ResetStore(); placed = Machine("security_alarm"); placed.Bay.Add(Item(MachineModuleDefinitions.All.Single(def=>def.Code=="S25").Id));
 MatrixMachines.Market(); MatrixMachines.Market();
 Check(PlayerStore.Instance.NightLog.Count==1,"Market tracking attempted twice on the same day");

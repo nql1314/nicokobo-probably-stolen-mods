@@ -25,12 +25,15 @@ internal sealed partial class AutomatedLogisticsRuntime
         };
     }
 
+    private static GameItem? PrinterChip(GameItem machine) =>
+        (MachineHelper.GetBodyStorage(machine, 3) as GameSlotInventory)?.childItem;
+
     private void SynchronizePrinterRecipe(GameItem machine)
     {
         if (machine.identifier != "printer") return;
         int id = machine.GetUniqueID(); var settings = State.Machines.GetValueOrDefault(id);
         if (settings == null && NativeModuleApi.FindInstalled(machine, Content.Feeder).Count == 0) return;
-        var chip = (MachineHelper.GetBodyStorage(machine, 3) as GameSlotInventory)?.childItem;
+        var chip = PrinterChip(machine);
         var modules = (MachineHelper.GetBodyStorage(machine, 1) as GameInventory)?.childItems
             .Where(item => item.identifier is not (Content.Feeder or Content.Ejector)).Select(item => item.GetUniqueID()).OrderBy(uid => uid);
         string recipe = chip == null ? "" : $"{chip.GetUniqueID()}:{chip.identifier}:{chip.GetTagReadonly("PROGRESS_ITEM_TARGET_ITEM_ID_TAG")?.valueString}:{string.Join(",", modules ?? Enumerable.Empty<int>())}";

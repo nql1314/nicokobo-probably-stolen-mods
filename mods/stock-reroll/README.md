@@ -2,7 +2,7 @@
 
 ## 当前版本与发布说明
 
-当前源码版本 **1.0.8**，对应正式版 **0.46D / Steam Build 26525552**。启用[兼容补丁](../stock-reroll-better-merchants/README.md)后，可用同一个快捷键刷新 Better Merchants 的夜间店铺，沿用成交保护和刷新收费设置。[Steam 创意工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3828934641)
+当前源码版本 **1.0.9**，对应正式版 **0.46D / Steam Build 26525552**。启用[兼容补丁](../stock-reroll-better-merchants/README.md)后，可用同一个快捷键刷新 Better Merchants 的夜间店铺，沿用成交保护和刷新收费设置。[Steam 创意工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3828934641)
 
 - “刷新收费”默认关闭。开启后，困难及以上难度对同次来访的成功刷新依次收取 10、20、30……信用点，顾客和杰克逊夜间商店均适用。
 - 余额不足或刷新失败时保留原商品，不扣费、不涨价。

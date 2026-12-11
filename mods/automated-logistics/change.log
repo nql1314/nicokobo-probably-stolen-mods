@@ -1,3 +1,17 @@
+1.0.6 - 2026-12-09
+
+[b]简体中文[/b]
+[list]
+[*]当原版机器支持打包材料或按次数消耗的打印部件时，按实际用量记录消耗和补料。不会拆开仓库里的整包材料。
+[*]正式版 0.46D 继续按原有规则补货。
+[/list]
+
+[b]English[/b]
+[list]
+[*]When a vanilla machine supports packed materials or printer components consumed by uses, restocking tracks the actual amount consumed. It does not split packs in storage.
+[*]Restocking on the 0.46D public build retains its existing rules.
+[/list]
+
 1.0.5 - 2026-11-21
 
 [b]简体中文[/b]

@@ -89,37 +89,47 @@ namespace NicoItemManager
             shapeChanged = true;
         }
 
-        internal void SetCapacity(int ml)
+        internal void SetCapacity(decimal ml)
         {
-            if (ml < 1 || ml > 50000)
+            if (!TryGetMicroliters(ml, 50000000, out int capacity) || capacity == 0)
                 throw new InvalidOperationException(Text.Get("capacity_must_be_1_50_000_ml"));
-            Item.ModifyTag("LIQUID_CONTAINER_CAPACITY", tag => tag.Enable().SetInt(ml * 1000));
+            Item.ModifyTag("LIQUID_CONTAINER_CAPACITY", tag => tag.Enable().SetInt(capacity));
             WaterHelper.RemoveExcessLiquid(Item);
             RefreshLiquid();
         }
 
-        internal void SetLiquidAmount(int ml)
+        internal void SetLiquidAmount(decimal ml)
         {
-            int capacity = WaterHelper.GetTotalCapacityML(Item);
-            if (ml < 0 || ml > capacity)
-                throw new InvalidOperationException(Text.Get("amount_must_be_0_ml", capacity));
+            int capacity = WaterHelper.GetTotalCapacity(Item);
+            if (!TryGetMicroliters(ml, capacity, out int amountUL))
+                throw new InvalidOperationException(Text.Get("amount_must_be_0_ml", capacity / 1000m));
             int current = WaterHelper.GetCurrentCapacityUL(Item);
-            if (ml == 0) { EmptyLiquid(); return; }
+            if (amountUL == 0) { EmptyLiquid(); return; }
             if (current == 0)
                 throw new InvalidOperationException(Text.Get("the_container_is_empty_inject_a_liquid"));
             // Scale every native component instead of replacing the mixture with water.
             var parts = Liquid.Liquids.Where(liquid => Item.GetTagReadonly(liquid.currentPart).GetInt() > 0).ToList();
-            int remaining = ml * 1000;
+            int remaining = amountUL;
             for (int i = 0; i < parts.Count; i++)
             {
                 string key = parts[i].currentPart;
                 int amount = i == parts.Count - 1 ? remaining
-                    : (int)((long)Item.GetTagReadonly(key).GetInt() * ml * 1000 / current);
+                    : (int)((long)Item.GetTagReadonly(key).GetInt() * amountUL / current);
                 remaining -= amount;
                 Item.ModifyTag(key, tag => tag.SetInt(amount));
             }
             WaterHelper.RemoveExcessLiquid(Item);
             RefreshLiquid();
+        }
+
+        static bool TryGetMicroliters(decimal ml, int maxUL, out int amount)
+        {
+            amount = 0;
+            if (ml < 0 || ml > maxUL / 1000m)
+                return false;
+            decimal ul = ml * 1000;
+            amount = (int)ul;
+            return ul == amount;
         }
 
         internal void EmptyLiquid()
@@ -131,7 +141,7 @@ namespace NicoItemManager
         internal void FillLiquid(int index)
         {
             if (index < 0 || index >= LiquidEditing.Presets.Length) throw new ArgumentOutOfRangeException(nameof(index));
-            if (WaterHelper.GetTotalCapacityML(Item) <= 0)
+            if (WaterHelper.GetTotalCapacity(Item) <= 0)
                 throw new InvalidOperationException(Text.Get("set_a_valid_capacity_first"));
             liquidEdited = true;
             WaterHelper.EmptyContainer(Item);

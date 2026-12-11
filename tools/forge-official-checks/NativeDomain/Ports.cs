@@ -20,6 +20,18 @@ public sealed class PlayerStore
     public void SaveGame() { }
     public void OnStoreOwned() { }
 }
+public static class HiddenStashHelper
+{
+    internal static List<GameItem> ParkedItems = [];
+    public static List<GameItem> GetParkedItems() => ParkedItems;
+}
+public static class ModReflect
+{
+    internal static bool HasHiddenStash;
+    public static Type? FindType(string name) =>
+        HasHiddenStash && name == nameof(HiddenStashHelper) ? typeof(HiddenStashHelper) : null;
+    public static object CallStatic(Type type, string name) => type.GetMethod(name)!.Invoke(null, null)!;
+}
 public sealed class RevisionDictionary
 {
     private readonly Dictionary<string, string> _values = [];

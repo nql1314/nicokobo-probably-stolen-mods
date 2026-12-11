@@ -1,7 +1,7 @@
 using System.Xml.Linq;
 
 if (args.Length < 2) throw new ArgumentException("Expected Managed directory and Mod source directories");
-ModLoader.GameAssemblies.UnionWith(Directory.EnumerateFiles(args[0], "*.dll").Select(Path.GetFileNameWithoutExtension));
+ModLoader.GameAssemblies.UnionWith(Directory.EnumerateFiles(args[0], "*.dll", SearchOption.AllDirectories).Select(Path.GetFileNameWithoutExtension));
 foreach (string source in args.Skip(1))
 {
     var manifest = XDocument.Load(Path.Combine(source, "manifest.xml")).Root;
@@ -14,6 +14,11 @@ foreach (string source in args.Skip(1))
 
 // Game/Unity boundaries only. The scanner source and its policy are unchanged;
 // this is the same assembly-name set the loader derives from Managed.
-public static class ModLoader { public static readonly HashSet<string> GameAssemblies = new(StringComparer.OrdinalIgnoreCase); public static bool IsGameAssemblyName(string name) => GameAssemblies.Contains(name); }
+public static class ModLoader
+{
+    public static readonly HashSet<string> GameAssemblies = new(StringComparer.OrdinalIgnoreCase);
+    internal static string[] GameAssemblyNames => GameAssemblies.ToArray();
+    public static bool IsGameAssemblyName(string name) => GameAssemblies.Contains(name);
+}
 public static class LocHelper { public static string GetLocalizedUIOrDefault(string key, string fallback) => fallback; }
 namespace UnityEngine { public class Object { } }

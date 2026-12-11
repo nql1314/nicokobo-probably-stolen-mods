@@ -2,7 +2,7 @@
 
 ## 当前版本与发布说明
 
-当前源码版本 **1.0.13**，适用正式版 **0.46D**。Nico 工坊的成就、奖励和配方查询可读取社区语言的翻译。[Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3831025262)
+当前源码版本 **1.0.14**，适用正式版 **0.46D**。Nico 工坊的成就、奖励和配方查询可读取社区语言的翻译。[Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3831025262)
 
 完整变更见 [change.log](change.log)。
 

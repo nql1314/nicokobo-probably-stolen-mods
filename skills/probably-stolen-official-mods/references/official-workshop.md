@@ -1,6 +1,6 @@
 # 正式版 Steam 工坊发布
 
-发布前核对本地 `D:\workzone\nicokobo-probably-stolen-mods\docs\STEAM_PUBLISHING.md`、`Publish-Steam.ps1` 的当前参数。参见[官方 Steam 工坊章节](https://github.com/dragonpan2/probably-stolen-modding/blob/ae161038c6cfed6725f66cfbc5d6b05406975068/ModdingGuide.zh-CN.md#steam-创意工坊)。
+发布前核对本地[工坊发布说明](../../../docs/STEAM_PUBLISHING.md)与仓库根目录 `Publish-Steam.ps1` 的当前参数。参见[官方 Steam 工坊章节](https://github.com/dragonpan2/probably-stolen-modding/blob/2cc18fa0516c7b80673c6996936dd9102e6523d3/ModdingGuide.zh-CN.md#steam-创意工坊)。
 
 ## 上传入口与范围
 
@@ -35,7 +35,7 @@
 
 发布前使 csproj、manifest 版本一致，填写 `change.log` 当前版本段落，或明确传 `-ChangeNote`。详情默认取 manifest，可用源码目录的 `workshop-description.txt` 覆盖；封面用该目录 `preview.png` 或 `-PreviewFile`，必须小于 1 MB。未提供封面的普通更新保留原封面。
 
-最终包按目标构建的普通玩家规则扫描。面向 2026-12-10 的计划更新时，先处理退役能力和待生效发现。声明 `files` 或 `network` 的工坊包需安排开发者验证，按版本验证时检查本次构建的指纹。参见[扫描与安全适配](official-security.md)。
+最终包按目标构建的普通玩家规则扫描。101-Rev2 已拒绝退役能力；`files` 或 `network` 仍按用途声明并由正常流程审核，无额外开发者验证要求。参见[扫描与安全适配](official-security.md)。
 
 ## 条目身份与恢复
 

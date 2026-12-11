@@ -32,8 +32,9 @@ internal sealed partial class AutomatedLogisticsRuntime
         {
             if (machine.identifier == "hydroponic" && HydroponicFeedStatus(machine) is { Length: > 0 } hydroponicStatus)
                 return new(MachineAutomationSignal.Shortage, hydroponicStatus);
+            var amounts = new ItemAmounts(machine);
             if (settings?.PendingItems.Any(demand => Math.Min(demand.Remaining,
-                Math.Max(0, demand.TargetCount - PresentUnits(inventory.ItemInput, demand))) > 0) == true)
+                Math.Max(0, demand.TargetCount - amounts.PresentUnits(inventory.ItemInput, demand))) > 0) == true)
                 return new(MachineAutomationSignal.Shortage, PsModI18n.I18n.Get("consumed_materials_pending_waiting_for_materials_or"));
             // Hydroponic growth changes the remaining nutrient concentration;
             // its recorded feed and observed remainder are checked separately.
@@ -50,7 +51,7 @@ internal sealed partial class AutomatedLogisticsRuntime
                     return new(MachineAutomationSignal.Shortage, PsModI18n.I18n.Get("consumed_liquid_awaits_restocking"));
             }
             if (machine.identifier != "hydroponic" && machine.GetTagReadonly("MACHINE_STATE_TAG")?.valueString != "STATE_WORKING" &&
-                ReadInputItems(inventory.ItemInput).Length == 0 && ReadInputLiquids(inventory).Length == 0)
+                ReadInputItems(inventory.ItemInput, amounts).Length == 0 && ReadInputLiquids(inventory).Length == 0)
                 return new(MachineAutomationSignal.Shortage, PsModI18n.I18n.Get("no_ingredients_loaded_add_them_manually_first"));
         }
         if (machine.identifier == "hydroponic" && (MachineHelper.GetBodyStorage(machine, 3) as GameSlotInventory)?.childItem == null)

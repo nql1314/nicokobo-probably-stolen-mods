@@ -2,6 +2,7 @@
 public static class ModLoader
 {
     private static HashSet<string> gameAssemblyNames;
+    internal static string[] GameAssemblyNames => gameAssemblyNames.ToArray();
 
     internal static void UseManagedDirectory(string managedDirectory)
     {

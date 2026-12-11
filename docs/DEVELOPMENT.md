@@ -40,24 +40,27 @@ Adjust dialogue, customer and shutter speeds, with an optional global speed mult
 
 ## 正式版构建、打包与安装
 
+当前发布目标为正式分支 `100-Rev13`（`0.46D`，Steam Build `26525552`），清单的 `GameVersions` 保留 `0.46D`。Beta 新接口按实际可用性接入；正式版构建不得直接引用 Beta 独有类型或成员。换版时先看[官方 API 变更](https://github.com/dragonpan2/probably-stolen-modding/blob/2cc18fa0516c7b80673c6996936dd9102e6523d3/APIChanges.zh-CN.md)，再用目标构建的 `Managed` 编译并核对补丁目标。
+
 普通源码修改先使用 `dotnet build <项目.csproj> -c Release` 单独编译相关正式版项目，默认不打包或安装。
 
 合成扩展、模组矩阵和机械飞升统一编译 [`MechcoreProtocol.csproj`](../mods/mechcore-protocol/MechcoreProtocol.csproj)。
 
 构建包契约检查和 Forge 离线扫描器时，用 `-p:GameCodeDir=<快照>/code/Assembly-CSharp` 指定目标 Build 的源码目录。游戏不在默认目录时，同时用 `-p:GameManaged=<同一 Build 的 Managed 目录>` 指定程序集路径。解包步骤见游戏资料工作区中 probably-stolen-tool 的 `docs/UNPACKING.md`。
 
-明确要求打包时，使用仓库根目录的统一入口：
+打包或安装使用仓库根目录的统一入口：
 
 ```powershell
 .\Build-Mods.ps1
 .\Build-Mods.ps1 -NoInstall
+.\Build-Mods.ps1 -Mod nicokobo-forge -InstallOnly
 .\Build-Mods.ps1 -Mod food-processing -NoInstall
 .\Build-Mods.ps1 -Mod nicokobo-forge -NoInstall
 ```
 
 脚本从 `mods/` 读取项目和 manifest，使用正式版 Managed 程序集完成 Release 编译，核对 Mod ID、程序集名称和版本，仅打包 manifest、清单声明的 DLL、封面和所需资源。省略 `-Mod` 时处理除 `nicokobo-forge` 外的正式版项目；Forge 独立分发，必须显式选择，内容包构建不会自动加入前置。
 
-README 与 `change.log` 留在源码目录，不进入发布包或游戏安装目录，资源子目录中的同名文档也会排除，更新时清理目标中的旧文档。生成目录为 `dist/<mod>/`，ZIP 名称含版本号；默认安装到正式版游戏 `Mods/<mod>/`，`-NoInstall` 只生成本地包。安装需游戏退出，文件复制后进行字节核对；相同 ID 出现在其他目录或目标目录归属不符时停止，保留其他 Mod、配置和存档。
+README 与 `change.log` 留在源码目录，不进入发布包或游戏安装目录，资源子目录中的同名文档也会排除，更新时清理目标中的旧文档。生成目录为 `dist/<mod>/`，ZIP 名称含版本号；默认安装到正式版游戏 `Mods/<mod>/`，`-NoInstall` 只生成本地包，`-InstallOnly` 安装但不改 `dist/` 或生成 ZIP。安装需游戏退出，文件复制后进行字节核对；相同 ID 出现在其他目录或目标目录归属不符时停止，保留其他 Mod、配置和存档。
 
 Demo 源码、构建配置和专用检查可在 Git 提交 `ece7bcb5` 查阅。复查旧版时使用该提交中的工程及配套版本的 Demo Forge。[Demo 源码](https://github.com/nql1314/probably-stolen/tree/ece7bcb525123b364053d74dd2ed62cce51f7d46/mods-melonloader)
 

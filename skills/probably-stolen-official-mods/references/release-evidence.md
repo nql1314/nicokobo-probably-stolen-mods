@@ -1,13 +1,10 @@
 # 正式版解包与证据入口
 
-2026-11-09（北京时间）核对 Steam 安装版、同 Build 解包与开发者文档。
+## 当前适配基线（2026-12-08，北京时间）
 
-## 当前来源
-
-- 安装位于 `F:/SteamLibrary/steamapps/common/Probably Stolen`，Steam manifest 为 `F:/SteamLibrary/steamapps/appmanifest_4348910.acf`。App `4348910`，Build `26525552`，Unity `2021.3.45f2`、Mono。
-- 使用对应 Build 快照之前，核对 `source.json` 与 Steam manifest。
-- 游戏代码显示 `VERSION 100-Rev13`。`GameVersions` 的界面比较使用 `Application.version`（此快照 PlayerSettings 记录 `0.46D`）。发布兼容说明分别注明显示版本、Steam Build 和实际验证范围。
-- 安装版 `Assembly-CSharp.dll` 为 4,820,224 字节，MVID `911508a6-e0eb-4cc0-91e8-e14b16ea28d7`。REA `inspect_managed_artifact` 完整读取元数据，证据 `ev_45ee9ad0307b91ea6cab3c2b19bdb43257467088344923498380ce8f3b2244f7`。
+- Steam App `4348910` 安装于 `F:/SteamLibrary/steamapps/common/Probably Stolen`。旁边的 `steamapps/appmanifest_4348910.acf` 显示分支 `open_beta`、Build `27211094`。历史正式分支基线为 `100-Rev13 / Build 26525552`，不与 Beta 混称。
+- 安装版 `Assembly-CSharp.dll` 为 5,381,896 字节，MVID `08d70b0d-4e1e-445b-925f-c588438dfaca`（REA 元数据证据 `ev_94715506eca5ce3a97e3da32645761c7d4ec43461be10e7b6e73ab9171f3b5e9`）。方法体与常量确认 `VERSION 101-Rev2`、`ModGameVersion.Current = 1.0.1.2`。
+- 该构建 `ModScanner.REFUSE_UNSCANNABLE_CAPABILITIES` 为 `true`，`ModTrustList.WORKSHOP_VERIFIED_ONLY_CAPABILITIES` 为 `false`。配套快照在资料库 `probably-stolen-game-data/snapshots/build-27211094/`，`source.json` 与 Steam manifest 的 Build、分支、程序集大小一致，记录 Unity `2021.3.45f2` 和 Mono。换版时重新核对，有缺失就查目标安装版，不套用旧资源数据。
 
 ## 按任务读取
 
@@ -22,6 +19,6 @@
 
 ## 开发者文档与验证边界
 
-本轮同步采用开发者 2026-11-08 的 `ae16103` 提交。官方计划在 2026-12-10 的游戏更新中启用新拒绝规则。当前快照 `ModScanner.REFUSE_UNSCANNABLE_CAPABILITIES` 和 `ModTrustList.WORKSHOP_VERIFIED_ONLY_CAPABILITIES` 均为 `false`。参见[官方中文指南](https://github.com/dragonpan2/probably-stolen-modding/blob/ae161038c6cfed6725f66cfbc5d6b05406975068/ModdingGuide.zh-CN.md)、[API 变更](https://github.com/dragonpan2/probably-stolen-modding/blob/ae161038c6cfed6725f66cfbc5d6b05406975068/APIChanges.zh-CN.md)和[Steam Rev13 公告](https://steamcommunity.com/ogg/4348910/announcements/detail/676262871030563153)。
+同步 2026-12-08（北京时间）的 `2cc18fa`（101Rev2 Beta Branch Update）。参见[官方中文指南](https://github.com/dragonpan2/probably-stolen-modding/blob/2cc18fa0516c7b80673c6996936dd9102e6523d3/ModdingGuide.zh-CN.md)和[API 变更](https://github.com/dragonpan2/probably-stolen-modding/blob/2cc18fa0516c7b80673c6996936dd9102e6523d3/APIChanges.zh-CN.md)。日志仍标注该批为即将发布；适配依据为实际安装的 Beta 构建。
 
-本轮证据为官方文档、安装版程序集元数据和已有解包的方法体。普通启用、实际游戏效果、保存重载及工坊分发需各自在目标 Build 验证。本地构建、安装与发布见[开发说明](../../../docs/DEVELOPMENT.md)和[Steam 发布说明](../../../docs/STEAM_PUBLISHING.md)。
+官方文档、程序集元数据和方法体属于静态证据。普通启用、游戏效果、存档重载及工坊分发需在相应 Build 分别验证。本地构建、安装与发布见[开发说明](../../../docs/DEVELOPMENT.md)和[Steam 发布说明](../../../docs/STEAM_PUBLISHING.md)。

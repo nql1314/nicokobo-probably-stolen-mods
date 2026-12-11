@@ -3,17 +3,17 @@
 这些提示词用于用户手动选择模型、新建会话后粘贴。它们不是已经创建的任务。先将 `<…>` 替换为实际值。模型不支持 `$技能名` 时，直接要求读取完整文件路径即可，不依赖自动发现或旧会话。
 
 默认方法入口：
-`D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md`
+`D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md`
 
 默认批次目录可选：
-`D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\packages\mod-research\<批次名>`
+`D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\packages\mod-research\<批次名>`
 
 ## A：低成本模型盘点
 
 ```text
-读取 D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行 A 阶段。
-输入：D:\workzone\nicokobo-probably-stolen-mods\mods
-知识库：D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods
+读取 D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行 A 阶段。
+输入：D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\mods
+知识库：D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods
 批次目录：<完整批次路径>
 
 只盘点和编排，不开展逐 Mod 深度分析、不改开发 Skill、不运行游戏。
@@ -26,7 +26,7 @@
 ## B：低成本模型完成一份任务单
 
 ```text
-读取 D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行 B 阶段。
+读取 D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行 B 阶段。
 任务单：<完整任务单路径>
 批次目录：<完整批次路径>
 
@@ -42,7 +42,7 @@
 ## C0：高级模型复核试点
 
 ```text
-读取 D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行试点复核。
+读取 D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行试点复核。
 批次目录：<完整批次路径>
 试点报告：<完整路径列表>
 
@@ -56,7 +56,7 @@
 ## C：高级模型按主题归纳
 
 ```text
-读取 D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行 C 阶段。
+读取 D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行 C 阶段。
 批次目录：<完整批次路径>
 主题：<例如存档与状态生命周期>
 指定输入报告/索引：<路径列表>
@@ -72,10 +72,10 @@
 ## D：高级模型正式入库
 
 ```text
-读取 D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行 D 阶段。
+读取 D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行 D 阶段。
 批次目录：<完整批次路径>
 允许入库的模式卡：<明确文件列表或已审核主题索引>
-知识库：D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods
+知识库：D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods
 
 将已审且可入库的结论合并到开发 Skill 的相关场景，必要时调整根 SKILL.md 路由。
 保留工作区已有修改和删除，不以旧内容自动恢复文件；记录与本次入库冲突的目标并继续可独立完成的部分。
@@ -89,7 +89,7 @@
 ## E：协调者清点与跨会话交接
 
 ```text
-读取 D:\workzone\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行 E 阶段。
+读取 D:\workzone\probably-stolen\nicokobo-probably-stolen-mods\skills\probably-stolen-official-mods\methods\probably-stolen-mod-research\SKILL.md，执行 E 阶段。
 批次目录：<完整批次路径>
 本次返回的报告/复核/入库结果：<路径列表>
 

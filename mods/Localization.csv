@@ -1902,7 +1902,7 @@ nico-item-manager,manager.cancel_and_close,Cancel and close,取消并关闭,От
 nico-item-manager,manager.cancel_deletion,Cancel deletion,取消删除,Отменить удаление,Streichung der Löschung,削除のキャンセル,▁Annuler la suppression,Cancel deletion,Anuluj usuwanie,取消刪除
 nico-item-manager,manager.capacity_kj,Capacity kJ,容量 kJ,Вместимость kJ,Kapazität kJ,容量 kJ,▁Capacité kJ,Capacity kJ,Pojemność kJ,容量 kJ
 nico-item-manager,manager.capacity_ml,Capacity mL,容量 mL,Вместимость mL,Kapazität mL,容量 (mL),▁Capacité mL,Capacidad mL,Pojemność ml,容量 mL
-nico-item-manager,manager.capacity_must_be_1_50_000_ml,"Capacity must be 1–50,000 mL.","容量须为 1–50,000 mL。","Вместимость должна составлять 1-50,000 мл.",Die Kapazität muss 1-50.000 ml betragen.,"容量は1~50,000 mLでなければなりません。",La▁capacité▁doit▁être de 1 à 50 000 mL.,La capacidad debe ser de 1–50.000 mL.,Pojemność musi wynosić 1- 50.000 ml.,"容量須為 1–50,000 mL。"
+nico-item-manager,manager.capacity_must_be_1_50_000_ml,"Capacity must be 0.001–50,000 mL.","容量须为 0.001–50,000 mL。","Объём должен быть от 0,001 до 50 000 мл.","Die Kapazität muss 0,001–50.000 mL betragen.","容量は 0.001～50,000 mL にしてください。","La▁capacité▁doit▁être de 0,001 à 50 000 mL.","La capacidad debe ser de 0,001–50.000 mL.","Pojemność musi wynosić 0,001–50 000 ml.","容量須為 0.001–50,000 mL。"
 nico-item-manager,manager.catalog,Catalog,物品图鉴,Каталог предметов,Gegenstandskatalog,アイテムカタログ,Catalogue d’objets,Catálogo de objetos,Katalog przedmiotów,物品圖鑑
 nico-item-manager,manager.category,Category,分类,Категория,Kategorie,分類,▁Catégorie,Categoría,Kategoria,分類
 nico-item-manager,manager.category.ammo,Ammunition,弹药,Боеприпасы,Munition,弾薬,Munition,Municiones,Amunicja,彈藥

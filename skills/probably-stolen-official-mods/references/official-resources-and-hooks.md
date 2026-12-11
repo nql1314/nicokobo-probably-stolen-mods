@@ -1,11 +1,11 @@
 # 正式版资源、钩子与配置
 
-按任务选择资源或钩子，签名以目标构建为准。参见[官方中文指南](https://github.com/dragonpan2/probably-stolen-modding/blob/ae161038c6cfed6725f66cfbc5d6b05406975068/ModdingGuide.zh-CN.md)、[检查基线](release-evidence.md)和[开发流程](official-workflow.md)。
+按任务选择资源或钩子，签名以目标构建为准。参见[官方中文指南](https://github.com/dragonpan2/probably-stolen-modding/blob/2cc18fa0516c7b80673c6996936dd9102e6523d3/ModdingGuide.zh-CN.md)、[检查基线](release-evidence.md)和[开发流程](official-workflow.md)。
 
 ## 日志与开发入口
 
 - 用 `new ModLog(manifest)` 保存日志实例，再调用 `Log/Warning/Error`，前缀来自 manifest 名称。不要把实例用法误写成任意静态调用。
-- 正式版 F8/F9 默认关闭。获准使用游戏开发工具时，在 `Probably Stolen.exe` 旁放空的 `dev.txt` 后重启。按键无响应先查 `Player.log` 的 `[DevTools]` 行。发布包不包含此标记。参见[官方开发工具章节](https://github.com/dragonpan2/probably-stolen-modding/blob/ae161038c6cfed6725f66cfbc5d6b05406975068/ModdingGuide.zh-CN.md#开发工具)。
+- 正式版 F8/F9 默认关闭。获准使用游戏开发工具时，在 `Probably Stolen.exe` 旁放空的 `dev.txt` 后重启。按键无响应先查 `Player.log` 的 `[DevTools]` 行。发布包不包含此标记。参见[官方开发工具章节](https://github.com/dragonpan2/probably-stolen-modding/blob/2cc18fa0516c7b80673c6996936dd9102e6523d3/ModdingGuide.zh-CN.md#开发工具)。
 - F8 是 Quantum Console，可用 `user-commands` 和 `man <命令>` 查看命令。载入周目后按 F9 打开开发菜单，从 Command > Toggle Verbose Log 开启原版信息日志，从 Special > Modding Panel 进入模组工具。
 - 注册自有调试按钮用 `ModHelper.AddDebugFunction(modId, category, name, action, tall)`，关闭时 `RemoveDebugFunctions(modId)`。`DEBUG_CATEGORY_STORE/COMMAND/SPAWN/SPECIAL` 对应 F9 四列，`MODDING` 对应独立面板。`MARKETING` 为兼容项，模组按钮归到 Special。可能耗时的操作可用 `StallWatchdog.Crumb` 留一条简短的卡顿诊断记录。
 - 下文控制台／编辑器操作仅供用户要求相应游戏操作时使用；整理资料与编译本身不启动游戏。
@@ -66,7 +66,7 @@ NicoKobo Forge 从 1.0.10 起，在物品刷新时为使用 Mod 精灵图或可�
 | 包内只读资料 | `ReadModFileText/Bytes`、`ModFileExists`、`LoadModAssetBundle` | 包内相对路径，无须 `files` |
 | 不随存档槽的独立文件 | `Read/WriteModDataFileText/Bytes`、`ModDataFileExists`、`DeleteModDataFile`、`ListModDataFiles` | `ModData/<id>` 内相对路径，无须 `files` |
 
-独立文件写入和删除使用自身 manifest ID。其他已安装 Mod 的数据目录只读，跨 Mod 写删会抛 `UnauthorizedAccessException`。通过 `LoadModAssetBundle(modId, relativePath)` 加载包内资源包，保留返回的实例并在用完后 `Unload`。参见[官方文件辅助方法](https://github.com/dragonpan2/probably-stolen-modding/blob/ae161038c6cfed6725f66cfbc5d6b05406975068/ModdingGuide.zh-CN.md#不声明能力也能读写文件)。
+独立文件写入和删除使用自身 manifest ID。其他已安装 Mod 的数据目录只读，跨 Mod 写删会抛 `UnauthorizedAccessException`。通过 `LoadModAssetBundle(modId, relativePath)` 加载包内资源包，保留返回的实例并在用完后 `Unload`。参见[官方文件辅助方法](https://github.com/dragonpan2/probably-stolen-modding/blob/2cc18fa0516c7b80673c6996936dd9102e6523d3/ModdingGuide.zh-CN.md#不声明能力也能读写文件)。
 
 `Define` 的 bool 对应开关；带范围数字对应滑块；无范围数字对应输入；带 `choices` 的 string／枚举对应下拉。`OnChanged` 在应用实际变化、`entry.Set` 或配置重置时触发，载入不触发；因此初始化应直接读取 `Value`。需一次性刷新时过滤 `OnModConfigApplied(modId)`，启动时才读取的参数标记 `requiresRestart`。
 

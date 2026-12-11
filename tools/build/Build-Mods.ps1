@@ -3,10 +3,12 @@ param(
     [string]$GameDir = $env:PROBABLY_STOLEN_GAME_DIR,
     [switch]$NoInstall,
     [string[]]$Mod,
-    [switch]$PassThru
+    [switch]$PassThru,
+    [switch]$InstallOnly
 )
 
 $ErrorActionPreference = 'Stop'
+if ($NoInstall -and $InstallOnly) { throw '-NoInstall and -InstallOnly cannot be combined.' }
 $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
 $sourceRoot = Join-Path $repoRoot 'mods'
 $distRoot = Join-Path $repoRoot 'dist'
@@ -178,14 +180,16 @@ foreach ($directory in $projects) {
     }
     $packages += [pscustomobject]@{ Folder = $directory.Name; Version = $version; Root = $packageRoot; Manifest = $manifest }
 }
-New-Item -ItemType Directory -Path $distRoot -Force | Out-Null
+if (-not $InstallOnly) { New-Item -ItemType Directory -Path $distRoot -Force | Out-Null }
 foreach ($package in ($packages | Sort-Object @{ Expression = { if ($_.Manifest.Id -ceq 'nicokobo.forge') { 0 } else { 1 } } }, Folder)) {
-    $destination = Join-Path $distRoot $package.Folder
-    Copy-Package $package.Root $destination $package.Manifest
-    $zip = Join-Path $distRoot "$($package.Folder)-$($package.Version).zip"
-    Compress-Archive -LiteralPath $package.Root -DestinationPath $zip -Force
-    Write-Host "Packaged: $destination"
-    Write-Host "Archive: $zip"
+    if (-not $InstallOnly) {
+        $destination = Join-Path $distRoot $package.Folder
+        Copy-Package $package.Root $destination $package.Manifest
+        $zip = Join-Path $distRoot "$($package.Folder)-$($package.Version).zip"
+        Compress-Archive -LiteralPath $package.Root -DestinationPath $zip -Force
+        Write-Host "Packaged: $destination"
+        Write-Host "Archive: $zip"
+    }
     if (-not $NoInstall) {
         if (Get-Process -Name 'Probably Stolen' -ErrorAction SilentlyContinue) { throw 'Game started during packaging; close it before installing.' }
         $install = Join-Path $modsRoot $package.Folder

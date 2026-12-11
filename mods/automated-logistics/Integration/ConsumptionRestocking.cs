@@ -6,7 +6,88 @@ namespace Nicokobo.AutomatedLogistics.Integration;
 internal sealed partial class AutomatedLogisticsRuntime
 {
     private sealed record RestockSession(int Generation, string? Run, int Slot, IntPtr Store, IntPtr Input);
-    private sealed record ObservedItem(string ItemId, int Count, int Purity, int Quality, string MaterialState, bool Manual);
+    private readonly record struct ObservedItem(string ItemId, int Count, int Purity, int Quality, string MaterialState, bool Whole, bool Manual = false)
+    {
+        internal bool Matches(RestockItem demand) => ItemId == demand.ItemId && Purity == demand.Purity &&
+            Quality == demand.Quality && MaterialState == demand.MaterialState;
+    }
+    private static class PackedInputs
+    {
+        // Rev13 has neither packed materials nor use-count requirements in printer recipes.
+        private static readonly Type? Compactor = ModReflect.FindType("MaterialCompactorHelper");
+        internal static readonly Func<GameItem, string>? MaterialId = Compactor == null ? null :
+            ModReflect.StaticMethod<Func<GameItem, string>>(Compactor, "MaterialIdOf");
+        internal static readonly Func<GameItem, int>? Count = Compactor == null ? null :
+            ModReflect.StaticMethod<Func<GameItem, int>>(Compactor, "GetCount");
+        internal static readonly Func<GameItem, string, bool>? CountedInUses = Compactor == null ? null :
+            ModReflect.StaticMethod<Func<GameItem, string, bool>>(typeof(MachineProgressHelper), "IsRequiredItemCountedInUses");
+        internal static readonly Func<GameItem, List<(string itemID, int count)>>? Requirements = Compactor == null ? null :
+            ModReflect.StaticMethod<Func<GameItem, List<(string itemID, int count)>>>(typeof(MachineProgressHelper), "GetAdditionalRequiredItems");
+    }
+    private sealed class ItemAmounts
+    {
+        private readonly bool _furnace;
+        private readonly GameItem? _chip;
+        private readonly HashSet<string>? _requiredIds;
+
+        internal ItemAmounts(GameItem machine)
+        {
+            _furnace = machine.identifier == "furnace";
+            _chip = machine.identifier == "printer" ? PrinterChip(machine) : null;
+            _requiredIds = _chip == null ? null : PackedInputs.Requirements?.Invoke(_chip)
+                .Select(required => required.itemID).ToHashSet();
+        }
+
+        internal ObservedItem Read(GameItem item)
+        {
+            string id = item.identifier;
+            int count = item.unitCount;
+            bool whole = false;
+            string state;
+            if (_chip != null && item.IsTag(UseCountHelper.USE_COUNT_ITEM_TAG) &&
+                PackedInputs.CountedInUses?.Invoke(_chip, id) == true)
+            {
+                count = Math.Max(0, item.GetTagReadonly(UseCountHelper.CURRENT_USE_COUNT_INT)?.valueInt ?? 0);
+                whole = true;
+                state = "printer-uses:" + (item.GetTagReadonly(UseCountHelper.MAX_USE_COUNT_INT)?.valueInt ?? 0);
+            }
+            else
+            {
+                // A printer can require the whole package by ID. Only count
+                // its contents when vanilla accepts it in place of loose units.
+                if ((_furnace || _requiredIds != null) && PackedInputs.MaterialId?.Invoke(item) is { } materialId && materialId != id &&
+                    (_furnace ? materialId is "scrap_metal" or "junk" :
+                        !_requiredIds!.Contains(id) && _requiredIds.Contains(materialId) &&
+                        !PackedInputs.CountedInUses!(_chip!, materialId)))
+                {
+                    id = materialId;
+                    count = PackedInputs.Count!(item);
+                    whole = true;
+                }
+                state = ConsumedMaterialState(item);
+            }
+            return new(id, count, Purity(item), ComponentGrade(item), state, whole);
+        }
+
+        internal (int Count, bool Whole) Match(RestockItem demand, GameItem item)
+        {
+            var observed = Read(item);
+            if (observed.Matches(demand)) return (observed.Count, observed.Whole);
+            // Existing v6 perfume debts have no use-count signature. Its recipe
+            // requires a full bottle; preserve the debt without inventing old counts.
+            if (demand.ItemId == "neuroactive_perfume" && demand.MaterialState == "" &&
+                item.identifier == demand.ItemId && Purity(item) == demand.Purity && ComponentGrade(item) == demand.Quality &&
+                item.IsTag(UseCountHelper.USE_COUNT_ITEM_TAG) &&
+                item.GetTagReadonly(UseCountHelper.MAX_USE_COUNT_INT)?.valueInt is int maximum && maximum > 0 &&
+                item.GetTagReadonly(UseCountHelper.CURRENT_USE_COUNT_INT)?.valueInt == maximum)
+                return (item.unitCount, false);
+            return default;
+        }
+
+        internal int PresentUnits(GameInventory? input, RestockItem demand) => input == null ? 0 : input.childItems.ToArray()
+            .Where(item => item != null && item.parentInventory?.Handle() == input.Handle() && item.unitCount > 0)
+            .Sum(item => Match(demand, item).Count);
+    }
     private sealed record ObservedLiquid(string SlotId, int VesselId, int WaterQuality, NativeMachineLiquidSnapshot Contents);
     private sealed record ConsumptionSnapshot(RestockSession Session, ObservedItem[] Items, ObservedLiquid[] Liquids);
     private readonly Dictionary<int, ConsumptionSnapshot> _consumption = new();
@@ -37,20 +118,6 @@ internal sealed partial class AutomatedLogisticsRuntime
     }
     private static bool NeedsManualRestock(GameItem item) => item.IsGameItemType("MACHINE") ||
         item.IsGameItemType("STORAGE") || item.IsTag("CONTAINER_TAG") || item.IsTag("LIQUID_CONTAINER_TAG") || NativeLiquidApi.IsContainer(item);
-    private static bool MatchesConsumed(RestockItem demand, GameItem item)
-    {
-        if (item.identifier != demand.ItemId || Purity(item) != demand.Purity || ComponentGrade(item) != demand.Quality) return false;
-        // Existing v6 perfume debts have no use-count signature. Its recipe
-        // requires a full bottle; preserve the debt without inventing old counts.
-        if (demand.ItemId == "neuroactive_perfume" && demand.MaterialState == "")
-            return item.IsTag(UseCountHelper.USE_COUNT_ITEM_TAG) &&
-                item.GetTagReadonly(UseCountHelper.MAX_USE_COUNT_INT)?.valueInt is int maximum && maximum > 0 &&
-                item.GetTagReadonly(UseCountHelper.CURRENT_USE_COUNT_INT)?.valueInt == maximum;
-        return ConsumedMaterialState(item) == demand.MaterialState;
-    }
-    private static int PresentUnits(GameInventory? input, RestockItem demand) => input == null ? 0 : input.childItems.ToArray()
-        .Where(item => item != null && item.parentInventory?.Handle() == input.Handle() && item.unitCount > 0 && MatchesConsumed(demand, item))
-        .Sum(item => item.unitCount);
     private RestockSession Session(NativeMachineInventory inventory) =>
         new(_loadGeneration, _run, _slot, PlayerStore.Instance!.Handle(), inventory.ItemInput?.Handle() ?? IntPtr.Zero);
     private bool RestockCurrent(GameItem machine, RestockSession session, out NativeMachineInventory? inventory)
@@ -86,18 +153,22 @@ internal sealed partial class AutomatedLogisticsRuntime
         if (!Ready || !IsCurrentRun() ||
             !MachineAccess.TryInventory(machine, out inventory) || inventory?.ItemInput?.Handle() != input.Handle()) return false;
         CaptureConsumption(machine, inventory);
-        before = FurnaceInputUnits(input); return true;
+        before = FurnaceInputUnits(machine, input); return true;
     }
     internal void AfterFurnaceBatch(GameItem machine, GameInventory input, long before)
     {
-        bool consumed = before >= 0 && FurnaceInputUnits(input) < before;
+        bool consumed = before >= 0 && FurnaceInputUnits(machine, input) < before;
         CompleteConsumption(machine, consumed);
         if (consumed) EjectOnce(machine);
         // Matrix observes the input decrease in its later postfix. Refill at
         // the next cycle's prefix or background pass, after that observation.
     }
-    private static long FurnaceInputUnits(GameInventory input) => input.childItems.ToArray()
-        .Where(item => item != null && item.Handle() != IntPtr.Zero && item.unitCount > 0).Sum(item => (long)item.unitCount);
+    private static long FurnaceInputUnits(GameItem machine, GameInventory input)
+    {
+        var amounts = new ItemAmounts(machine);
+        return input.childItems.ToArray().Where(item => item != null && item.Handle() != IntPtr.Zero && item.unitCount > 0)
+            .Sum(item => (long)amounts.Read(item).Count);
+    }
 
     private void CaptureConsumption(GameItem machine, NativeMachineInventory inventory)
     {
@@ -105,14 +176,13 @@ internal sealed partial class AutomatedLogisticsRuntime
         if (!Ready || !IsCurrentRun()) return;
         var session = Session(inventory);
         if (!RestockCurrent(machine, session, out _)) return;
-        _consumption[id] = new(session, ReadInputItems(inventory.ItemInput), ReadInputLiquids(inventory));
+        _consumption[id] = new(session, ReadInputItems(inventory.ItemInput, new ItemAmounts(machine)), ReadInputLiquids(inventory));
     }
 
-    private static ObservedItem[] ReadInputItems(GameInventory? input) =>
+    private static ObservedItem[] ReadInputItems(GameInventory? input, ItemAmounts amounts) =>
         input?.childItems.ToArray().Where(item => item != null && item.unitCount > 0 &&
             item.parentInventory?.Handle() == input.Handle() && NativeInventoryApi.IsPlayerOwned(item))
-            .Select(item => new ObservedItem(item.identifier, item.unitCount, Purity(item), ComponentGrade(item), ConsumedMaterialState(item), NeedsManualRestock(item)))
-            .ToArray() ?? Array.Empty<ObservedItem>();
+            .Select(item => amounts.Read(item) with { Manual = NeedsManualRestock(item) }).Where(item => item.Count > 0).ToArray() ?? Array.Empty<ObservedItem>();
 
     private static ObservedLiquid[] ReadInputLiquids(NativeMachineInventory inventory) =>
         inventory.LiquidInputs.Select(pair => (pair.Key, Vessel: pair.Value.childItem))
@@ -128,13 +198,14 @@ internal sealed partial class AutomatedLogisticsRuntime
         {
             var settings = State.Machines.GetValueOrDefault(id) ?? new MachineSettings { MachineId = id };
             int consumedUnits = 0, consumedParts = 0;
+            var amounts = new ItemAmounts(machine);
             foreach (var group in before.Items.GroupBy(item => (item.ItemId, item.Purity, item.Quality, item.MaterialState, item.Manual)))
             {
                 var key = group.Key; int previous = group.Sum(item => item.Count);
                 var demand = settings.PendingItems.FirstOrDefault(item => item.ItemId == key.ItemId && item.Purity == key.Purity &&
                     item.Quality == key.Quality && item.MaterialState == key.MaterialState && item.Manual == key.Manual) ??
                     new RestockItem { ItemId = key.ItemId, Purity = key.Purity, Quality = key.Quality, MaterialState = key.MaterialState, Manual = key.Manual };
-                int current = PresentUnits(inventory!.ItemInput, demand), consumed = Math.Max(0, previous - current);
+                int current = amounts.PresentUnits(inventory!.ItemInput, demand), consumed = Math.Max(0, previous - current);
                 if (consumed == 0) continue;
                 int pending = Math.Min(demand.Remaining, Math.Max(0, demand.TargetCount - previous));
                 demand.Remaining = checked(pending + consumed); demand.TargetCount = checked(current + demand.Remaining);
@@ -299,29 +370,44 @@ internal sealed partial class AutomatedLogisticsRuntime
                     if (result.PartsMoved > 0 && result.PartsMoved < request) break;
                 }
             }
+            var amounts = new ItemAmounts(machine);
             foreach (var demand in settings.PendingItems.ToArray())
             {
                 if (!Current()) { context?.Block(); return; }
                 if (demand.Manual || inventory.ItemInput is not { } input) continue;
-                int deficit = Math.Min(demand.Remaining, Math.Max(0, demand.TargetCount - PresentUnits(input, demand)));
+                int deficit = Math.Min(demand.Remaining, Math.Max(0, demand.TargetCount - amounts.PresentUnits(input, demand)));
                 if (deficit != demand.Remaining) { demand.Remaining = deficit; Persist(); }
                 var rejected = new HashSet<IntPtr>();
                 while (demand.Remaining > 0)
                 {
                     if (!Current()) { context?.Block(); return; }
-                    var source = RestockSources(machine, false).FirstOrDefault(source => !rejected.Contains(source.Item.Handle()) && MatchesConsumed(demand, source.Item));
+                    // Move a packed/use-count item intact and only if all its
+                    // contents fit the debt. A loose stack can still be split.
+                    int Request(GameItem item, (int Count, bool Whole) amount)
+                    {
+                        if (amount.Count <= 0) return 0;
+                        if (!amount.Whole) return Math.Min(demand.Remaining, item.MaxNumRemove());
+                        return item.unitCount == 1 && amount.Count <= demand.Remaining ? 1 : 0;
+                    }
+                    var source = RestockSources(machine, false).FirstOrDefault(source => !rejected.Contains(source.Item.Handle()) &&
+                        Request(source.Item, amounts.Match(demand, source.Item)) > 0);
                     if (source == null || input.IsInsertLocked() || !SourceCurrent(machine, source, false)) break;
+                    var amount = amounts.Match(demand, source.Item);
+                    int request = Request(source.Item, amount);
+                    if (request == 0) break;
+                    bool measureContents = amount.Whole;
+                    int beforeUnits = measureContents ? amounts.PresentUnits(input, demand) : 0;
                     using var lease = source.Member ? BeginResourceSourceTransfer(source.Item, false, source.Tier == 0) : null;
                     if (source.Member && lease == null) break;
-                    int request = Math.Min(demand.Remaining, source.Item.MaxNumRemove());
                     var result = input.TryCast<GameGridInventory>() is { } grid ? NativeItemTransferApi.Move(source.Item, grid, request) :
                         input.TryCast<GameSlotInventory>() is { } itemSlot ? NativeItemTransferApi.Move(source.Item, itemSlot, request) :
                         new NativeItemTransferResult(0, false, "unsupported-input");
                     if (!Current()) { context?.Block(); return; }
-                    if (result.Indeterminate)
+                    int moved = measureContents ? amounts.PresentUnits(input, demand) - beforeUnits : result.Moved;
+                    if (result.Indeterminate || measureContents && moved != result.Moved * amount.Count)
                     { context?.Block(); Status[id] = PsModI18n.I18n.Get("restocking_could_not_be_verified") + result.Status; return; }
-                    movedUnits = checked(movedUnits + result.Moved); demand.Remaining -= result.Moved;
-                    if (trace) TraceRestock(machine, trigger, "solid", $"tier={source.Tier}; source={source.Item.identifier}#{source.Item.GetUniqueID()}; requested={request}; moved={result.Moved}; status={result.Status}");
+                    movedUnits = checked(movedUnits + moved); demand.Remaining -= moved;
+                    if (trace) TraceRestock(machine, trigger, "solid", $"tier={source.Tier}; source={source.Item.identifier}#{source.Item.GetUniqueID()}; requested={request}; moved={result.Moved}; replenished={moved}; status={result.Status}");
                     if (result.Moved == 0) rejected.Add(source.Item.Handle()); else Persist();
                     if (result.Moved > 0 && result.Moved < request) break;
                 }
