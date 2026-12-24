@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace StockReroll
 {
-    // Native supply callbacks reviewed for 0.46D, 1.0.1.2 and 1.0.1.5.
+    // Native supply callbacks reviewed for 0.46D, 1.0.1.2, 1.0.1.5 and 1.0.2.2 (27617545).
     // The exact compiler-generated identities differ between these builds. Do not
     // approve a whole client family: its other actions can spend cash, leave,
     // change visit counters, grant rewards or advance a tutorial.
@@ -13,18 +13,23 @@ namespace StockReroll
         {
             internal static readonly bool Uses101Callbacks = ModReflect.FindType("ModGameVersion") != null
                 && ModReflect.StaticMethod<Func<string, bool>>(typeof(ModHelper), "IsGameVersionAtLeast")("1.0.1");
+            internal static readonly bool Uses102Callbacks = ModReflect.FindType("ModGameVersion") != null
+                && ModReflect.StaticMethod<Func<string, bool>>(typeof(ModHelper), "IsGameVersionAtLeast")("1.0.2");
         }
 
-        static readonly HashSet<string> SupplyCallbacks = CreateCallbacks(beta: true);
-        static readonly HashSet<string> LegacySupplyCallbacks = CreateCallbacks(beta: false);
+        static readonly HashSet<string> SupplyCallbacks = CreateCallbacks(beta: true, release102: true);
+        static readonly HashSet<string> LegacySupplyCallbacks = CreateCallbacks(beta: false, release102: false);
+        static readonly HashSet<string> Release101SupplyCallbacks = CreateCallbacks(beta: true, release102: false);
 
         internal static bool IsSupply(string declaringType, string method)
         {
-            return declaringType != null && method != null
-                && (GameVersion.Uses101Callbacks ? SupplyCallbacks : LegacySupplyCallbacks).Contains(declaringType + "." + method);
+            var set = GameVersion.Uses102Callbacks
+                ? SupplyCallbacks
+                : GameVersion.Uses101Callbacks ? Release101SupplyCallbacks : LegacySupplyCallbacks;
+            return declaringType != null && method != null && set.Contains(declaringType + "." + method);
         }
 
-        static HashSet<string> CreateCallbacks(bool beta)
+        static HashSet<string> CreateCallbacks(bool beta, bool release102)
         {
             var callbacks = new HashSet<string>(StringComparer.Ordinal);
             string Lambda(string factory, int legacy, int current, int action = 0) =>
@@ -89,7 +94,7 @@ namespace StockReroll
             Add(callbacks, "StoreClientListSupplier+<>c",
                 "<CreateCourrierBeer>b__0_0", "<CreateCourrierMining>b__2_0",
                 "<CreateCourrierChem>b__4_0", "<CreateCourrierPharma>b__6_0",
-                Lambda("CreateHypertechSmuggler", 32, 42));
+                release102 ? "<CreateHypertechSmuggler>b__43_0" : Lambda("CreateHypertechSmuggler", 32, 42));
             Add(callbacks, Closure("StoreClientListSupplier", 16, 25), "<CreateScavGenericSeller>b__0");
             Add(callbacks, Closure("StoreClientListSupplier", 27, 37), "<CreateThiefGenericSeller>b__0");
             Add(callbacks, "StoreClientListTier+<>c",
@@ -103,10 +108,16 @@ namespace StockReroll
                 "<SetHonestWaterSellerDialog>b__5_0", "<SetHonestWaterSellerDialog>b__5_1");
             Add(callbacks, "StoreClientUniqueList+<>c",
                 "<CreateGeorgioIntro>b__0_0", "<CreateGeorgioIntro2>b__1_0", "<CreateGeorgio2>b__4_0",
-                "<CreateGeorgio3>b__5_0", "<CreateGeorgio4>b__6_0", "<UniqueEvidenceSeller>b__40_0",
-                "<CreateLunCriminel>b__43_0", "<CreateOfficerLunSurplus>b__45_0",
-                "<Eleanor3>b__50_0", "<Eleanor5>b__53_0", "<LandlordWholesale>b__88_0",
-                "<CreateGeorgioLuckSale>b__8_0", "<Nellis3>b__86_0", "<GrandpaCheng3>b__92_0");
+                "<CreateGeorgio3>b__5_0", "<CreateGeorgio4>b__6_0",
+                release102 ? "<UniqueEvidenceSeller>b__41_0" : "<UniqueEvidenceSeller>b__40_0",
+                release102 ? "<CreateLunCriminel>b__44_0" : "<CreateLunCriminel>b__43_0",
+                release102 ? "<CreateOfficerLunSurplus>b__46_0" : "<CreateOfficerLunSurplus>b__45_0",
+                release102 ? "<Eleanor3>b__51_0" : "<Eleanor3>b__50_0",
+                release102 ? "<Eleanor5>b__54_0" : "<Eleanor5>b__53_0",
+                release102 ? "<LandlordWholesale>b__89_0" : "<LandlordWholesale>b__88_0",
+                "<CreateGeorgioLuckSale>b__8_0",
+                release102 ? "<Nellis3>b__87_0" : "<Nellis3>b__86_0",
+                release102 ? "<GrandpaCheng3>b__93_0" : "<GrandpaCheng3>b__92_0");
             return callbacks;
         }
 

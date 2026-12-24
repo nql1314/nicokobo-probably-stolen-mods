@@ -727,9 +727,12 @@ using (var game = AssemblyDefinition.ReadAssembly(args[1]))
     }
     // These full-release suppliers were absent even though every old policy
     // entry still existed. Check coverage against the production policy.
+    bool release102 = pagedStock && game.MainModule.GetType("XmasHelper") != null;
     foreach (string callback in new[]
     {
-        pagedStock ? "StoreClientListSupplier+<>c.<CreateHypertechSmuggler>b__42_0" : "StoreClientListSupplier+<>c.<CreateHypertechSmuggler>b__32_0",
+        release102 ? "StoreClientListSupplier+<>c.<CreateHypertechSmuggler>b__43_0"
+            : pagedStock ? "StoreClientListSupplier+<>c.<CreateHypertechSmuggler>b__42_0"
+            : "StoreClientListSupplier+<>c.<CreateHypertechSmuggler>b__32_0",
         "StoreClientListSupplier+<>c.<CreateCourrierBeer>b__0_0",
         "StoreClientListSupplier+<>c.<CreateCourrierMining>b__2_0",
         "StoreClientListSupplier+<>c.<CreateCourrierChem>b__4_0",
@@ -740,8 +743,8 @@ using (var game = AssemblyDefinition.ReadAssembly(args[1]))
         "StoreClientListWanted+<>c.<CreateWanted1Return>b__5_0",
         "StoreClientListWanted+<>c.<CreateWanted2Return>b__9_0",
         "StoreClientUniqueList+<>c.<CreateGeorgioLuckSale>b__8_0",
-        "StoreClientUniqueList+<>c.<Nellis3>b__86_0",
-        "StoreClientUniqueList+<>c.<GrandpaCheng3>b__92_0",
+        release102 ? "StoreClientUniqueList+<>c.<Nellis3>b__87_0" : "StoreClientUniqueList+<>c.<Nellis3>b__86_0",
+        release102 ? "StoreClientUniqueList+<>c.<GrandpaCheng3>b__93_0" : "StoreClientUniqueList+<>c.<GrandpaCheng3>b__92_0",
         pagedStock ? "StoreClientList+<>c__DisplayClass62_0.<CreateInsScav>b__0" : "StoreClientList+<>c__DisplayClass54_0.<CreateInsScav>b__0",
         pagedStock ? "StoreClientList+<>c.<CreateLotteryRep>b__94_2" : "StoreClientList+<>c.<CreateLotteryRep>b__86_2",
         pagedStock ? "StoreClientList+<>c.<CreateLotteryRep>b__94_3" : "StoreClientList+<>c.<CreateLotteryRep>b__86_3",

@@ -9,7 +9,8 @@ namespace AugMechanicalAscension.Integration;
 internal static class NeuralModuleDirectory
 {
     internal static void Uninstall(){_startReadiness?.Dispose();_startReadiness=null;_bridge=null;}
-    private const string TemplateId = "node_small";
+    // Build 1.0.2.2 (27617545) removed the vanilla node_small directory entry.
+    // Construct the 1x1 native node directly via ModuleEffectHelper.InitNode.
     private const string OverclockEffect = "nicokobo.aug.effect.overclock";
     private const int OverclockPercent = AugNumbers.NeuralInterface.OverclockPercent;
     private static readonly LocalizedItemText Description = new("aug.install_in_a_machine_s_module_bay");
@@ -268,13 +269,14 @@ internal static class NeuralModuleDirectory
         if (!OfficialEffectApi.Snapshot().Any(view => view.OwnerId == "nicokobo.aug" &&
             view.ContentId == OverclockEffect && view.Status == NativeApplicationStatus.Applied))
             throw new InvalidOperationException("Registered overclock effect has not been applied");
-        var item = DirectoryMaster.Create<GameItem>(TemplateId);
-        if (item == null || item.identifier != TemplateId || item.unitCount != 1)
-            throw new InvalidOperationException("Native small-node template is unavailable");
+        var item = ItemDirectory.CreateEmptyItem(NeuralModuleRules.ItemId);
+        if (item == null || item.identifier != NeuralModuleRules.ItemId || item.unitCount != 1)
+            throw new InvalidOperationException("Native node base item could not be created");
+        ModuleEffectHelper.InitNode(item);
+        item.SetShape(new GridShapeBuilder().SetData("1", 1).Build());
         if (item.shape == null || item.shape.width != 1 || item.shape.height != 1)
-            throw new InvalidOperationException($"Small-node 1x1 shape unavailable; "
+            throw new InvalidOperationException($"Neural node 1x1 shape unavailable; "
                 + $"shape={item.shape?.width}x{item.shape?.height}");
-        item.identifier = NeuralModuleRules.ItemId;
         FixedModuleAbilities.Add(item, OverclockEffect, OverclockPercent);
         foreach (var (tagName, value) in new[]
         {
