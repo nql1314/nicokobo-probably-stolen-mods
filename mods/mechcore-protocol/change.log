@@ -1,4 +1,16 @@
-﻿1.0.14 - 2026-12-16
+﻿1.0.15 - 2026-12-24
+
+[b]简体中文[/b]
+[list]
+[*]适配游戏 1.0.2.2（Build 27617545）：修复原版移除 node_small 后脑机接口无法生成的问题，改为直接通过原生节点接口构造 1×1 节点。
+[/list]
+
+[b]English[/b]
+[list]
+[*]Updated for game 1.0.2.2 (Build 27617545): fixed neural interface creation after vanilla removed node_small by constructing the 1×1 node directly via native node initialization.
+[/list]
+
+1.0.14 - 2026-12-16
 
 [b]简体中文[/b]
 [list]
