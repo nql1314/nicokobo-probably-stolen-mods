@@ -317,16 +317,16 @@ internal sealed partial class ProbeContext
             FullStoryRequire("story.E10.hidden-preconditions", "Three investigations complete, real communicator and one-use card retained", before,
                 (int?)before["Investigation"] == 3 && (bool?)before["ProstheticInspected"] == true && (bool?)before["DiagnosticRetained"] == true &&
                 (bool?)before["OfferReserved"] == true && (string?)before["HiddenClosedReason"] == "none" && FullStoryUnits(StoryReceiverId) == 1 && FullStoryHasEvidence("credential"));
-            FullStoryAction("await-native-automatic-E10", new { choiceInputByProbe = false, automaticDelaySeconds = .6 });
-            foreach (object? wait in FullStoryWait("story.E10.automatic-native-commit", () => (string?)GraylineStoryState()["EndingId"] == ending, 150f))
-            { GraylineAdvanceDialogue(); yield return wait; }
         }
-        else
+        var label = FullStoryChoiceLabels(eventId, option, before);
+        foreach (object? wait in FullStoryChoose(label.Zh, label.En, eventId + "." + option)) yield return wait;
+        if (eventId == "E10")
         {
-            var label = FullStoryChoiceLabels(eventId, option, before);
-            foreach (object? wait in FullStoryChoose(label.Zh, label.En, eventId + "." + option)) yield return wait;
-            foreach (object? wait in FullStoryWait("story." + eventId + ".commit", () => ((JArray)GraylineStoryState()["Choices"]!).Any(choice => (string?)choice["EventId"] == eventId && (string?)choice["OptionId"] == option))) yield return wait;
+            FullStoryRequire("story.E10.preview-retains-card", "No settlement before confirmation", GraylineStoryState(),
+                (string?)GraylineStoryState()["EndingId"] == null && FullStoryHasEvidence("credential"));
+            foreach (object? wait in FullStoryChoose("确认", "Confirm", "E10.confirm")) yield return wait;
         }
+        foreach (object? wait in FullStoryWait("story." + eventId + ".commit", () => ((JArray)GraylineStoryState()["Choices"]!).Any(choice => (string?)choice["EventId"] == eventId && (string?)choice["OptionId"] == option))) yield return wait;
         JObject after = GraylineStoryState();
         int delta = eventId == "E01" && option == "investigate" ? -60 : eventId == "E06" && option == "buy" ? -200 : 0;
         var recorded = ((JArray)after["Choices"]!).Last();
@@ -412,7 +412,7 @@ internal sealed partial class ProbeContext
         FullStoryRequire("story.E07.repair-invoice-and-diagnostic-data", new { cash = cash - (cashRepair ? 100 : 0), parts = parts - (cashRepair ? 0 : 1), diagnosticRetained = !cashRepair }, GraylineStoryState(),
             Store.playerCash == cash - (cashRepair ? 100 : 0) && FullStoryUnits("common_electronic") == parts - (cashRepair ? 0 : 1) &&
             (bool?)GraylineStoryState()["DiagnosticRetained"] == !cashRepair && FullStoryHasEvidence("credential") && (cashRepair ? (string?)GraylineStoryState()["HiddenClosedReason"] == "diagnostics_lost" : true));
-        foreach (object? wait in FullStoryChoose("[听完了，谈谈副本怎么写]", "[I've heard you. Let's talk about the copy.]", "E07.heard-confession")) yield return wait;
+        foreach (object? wait in FullStoryChoose("[问他为什么现在才交出记录器]", "[Ask why he waited so long to hand it over]", "E07.heard-confession")) yield return wait;
         foreach (object? wait in FullStoryWait("story.E07.visible-confession-committed", () => (bool?)GraylineStoryState()["ConfessionHeard"] == true)) yield return wait;
     }
 
@@ -692,21 +692,21 @@ internal sealed partial class ProbeContext
         ("E02", _) => ("[收下目录和钛合金]", "[Take the index and the titanium]"),
         ("E03", "honest") => ("[告诉她，你不认识她]", "[Tell her you don't know her]"),
         ("E03", "pretend") => ("[假装是她哥哥，说自己记不清了]", "[Pretend to be her brother and say you can't remember]"),
-        ("E04", _) => ("[收下档案，接着查]", "[Take the file and keep digging]"),
-        ("E05", _) => ("[收下合同，帮她核对]", "[Take the contract and help her check it]"),
-        ("E06", "buy") => ("[付200信用点，留下核心]", "[Pay 200 Credits, keep the core]"),
-        ("E06", "refuse") => ("[不接这笔]", "[Pass on it]"),
+        ("E04", _) => ("[收下维修档案]", "[Take the repair file]"),
+        ("E05", _) => ("[收下合同和账单]", "[Take the contract and the bill]"),
+        ("E06", "buy") => ("[买下核心（200信用点）]", "[Buy the core (200 credits)]"),
+        ("E06", "refuse") => ("[不买]", "[Don't buy it]"),
         ("E07", "disclose") => ("[照实写上他的名字]", "[Put his name in the copy]"),
         ("E07", "withhold_name") => ("[不写他的名字]", "[Leave his name out]"),
         ("E08", "share") when ((JArray)state["Choices"]!).Any(choice => (string?)choice["EventId"] == "E03" && (string?)choice["OptionId"] == "pretend")
             => ("[先承认上次骗了她，再交出副本]", "[Admit you lied to her, then give her the copy]"),
         ("E08", "share") => ("[把证据副本交给她]", "[Give her the evidence copy]"),
-        ("E08", "hide") => ("[不给她看]", "[Don't show her]"),
-        ("E09", _) => ("[收下报价，回头再答复]", "[Take the offer and answer later]"),
-        ("E10", "beyond_the_world") => ("[上送诊断]：就这个地址。", "[Diagnostic upload]: This address."),
+        ("E08", "hide") => ("[拒绝交出副本]", "[Refuse to give her the copy]"),
+        ("E09", _) => ("[收下报价，考虑一下]", "[Take the offer and think it over]"),
+        ("E10", "beyond_the_world") => ("[上送诊断]：把我的数据发往那个地址", "[Upload diagnostics]: Send my data to that address"),
         ("E10", "legal_property") => ("[交还公司]：用卡和原件换回身体", "[Return to the company]: Trade the card and originals for your body"),
         ("E10", "settled_account") => ("[销毁控制系统]：先把证据公开", "[Destroy the control system]: Publish the evidence first"),
-        ("E10", "lost_and_found") => ("[分给本人]：让同一批的每个人自己选", "[Divide it among them]: Let everyone in the batch choose for themselves"),
+        ("E10", "lost_and_found") => ("[分给本人]：让他们自己签字", "[Individual release]: Let them sign for themselves"),
         _ => throw new InvalidOperationException("No independent expected dialogue label for " + ev + "/" + option)
     };
 
@@ -739,7 +739,7 @@ internal sealed partial class ProbeContext
     }
 
     // Passive native SelectChoice observation proves the actual dialog callback
-    // was entered, including E10's automatic selection. It cannot select, patch
+    // was entered, including E10's confirmation. It cannot select, patch
     // a return value, change state, or suppress an exception.
     private sealed class FullStoryDialogueObservation : IDisposable
     {

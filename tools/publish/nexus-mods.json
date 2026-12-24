@@ -10,7 +10,9 @@
     "folder": "mechcore-protocol",
     "manifestId": "nicokobo.mechcore_protocol",
     "name": "Mechcore Protocol: Aug Ascension",
+    "displayName": "Mechcore Protocol - Full Release",
     "id": 403,
+    "fileGroupId": "8328204",
     "requiresForge": true
   },
   {

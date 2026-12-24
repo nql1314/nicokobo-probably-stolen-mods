@@ -26,13 +26,14 @@ internal sealed partial class AutomatedLogisticsRuntime
     }
     private sealed class ItemAmounts
     {
-        private readonly bool _furnace;
+        private readonly bool _furnace, _refiner;
         private readonly GameItem? _chip;
         private readonly HashSet<string>? _requiredIds;
 
         internal ItemAmounts(GameItem machine)
         {
             _furnace = machine.identifier == "furnace";
+            _refiner = machine.identifier == Content.MaterialRefiner;
             _chip = machine.identifier == "printer" ? PrinterChip(machine) : null;
             _requiredIds = _chip == null ? null : PackedInputs.Requirements?.Invoke(_chip)
                 .Select(required => required.itemID).ToHashSet();
@@ -55,9 +56,10 @@ internal sealed partial class AutomatedLogisticsRuntime
             {
                 // A printer can require the whole package by ID. Only count
                 // its contents when vanilla accepts it in place of loose units.
-                if ((_furnace || _requiredIds != null) && PackedInputs.MaterialId?.Invoke(item) is { } materialId && materialId != id &&
-                    (_furnace ? materialId is "scrap_metal" or "junk" :
-                        !_requiredIds!.Contains(id) && _requiredIds.Contains(materialId) &&
+                if ((_furnace || _refiner || _requiredIds != null) && PackedInputs.MaterialId?.Invoke(item) is { } materialId && materialId != id &&
+                    (_furnace && materialId is "scrap_metal" or "junk" ||
+                     _refiner && materialId == "scrap_metal" ||
+                     _requiredIds != null && !_requiredIds.Contains(id) && _requiredIds.Contains(materialId) &&
                         !PackedInputs.CountedInUses!(_chip!, materialId)))
                 {
                     id = materialId;

@@ -34,6 +34,10 @@ internal static class StoryCatalog
 
     internal static string Body(StoryEvent ev, StoryState state, bool? en = null)
     {
+        if (ev.Id == "E08" && state.Choice("E03") == "pretend")
+            return AugText.GetFor("aug.story.e08.pretend", en);
+        if (ev.Id == "E09" && state.CoreDisposition == "sold")
+            return AugText.GetFor("aug.story.e09.sold_core", en);
         string body = ev.Dialogue(en);
         if (ev.Id == "E10") body += StoryInvestigation.Complete(state)
             ? AugText.GetFor("aug.one_more_thing_there_s_a_test", en)

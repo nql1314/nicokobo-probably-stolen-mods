@@ -5,8 +5,10 @@ namespace MechcoreProtocol.SynthesisExpansion;
 
 internal static class SynthesisIngredients
 {
-    internal static bool Matches(GameItem item, RecipeRequirement rule) =>
-        (rule.Kind == RecipeResourceKind.TaggedItem ? item.IsTag(rule.ResourceId) : item.identifier == rule.ResourceId) &&
+    internal static bool Matches(GameItem item, RecipeRequirement rule, OutputRule output = OutputRule.Fixed) =>
+        (rule.Kind == RecipeResourceKind.TaggedItem ? item.IsTag(rule.ResourceId) :
+            item.identifier == rule.ResourceId || rule.ResourceId == "scrap_metal" &&
+                RefinerMetalRules.IsSmelting(output) && RefinerScrap.Units(item) > 0) &&
         // Empty, fermenting and finished wine share one native item ID.
         (rule.ResourceId != "wine_bottle" || item.GetTagReadonly("WINE_CONTAINER_STATE").GetInt() == 0 &&
             WaterHelper.GetTotalVolume(item) == 0 && item.FindAllChildItems().Count == 0) &&

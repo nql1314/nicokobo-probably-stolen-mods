@@ -18,7 +18,7 @@ namespace BetterMerchantsStockReroll
         Type stashStock;
         static readonly HashSet<GameItem> redirected = new HashSet<GameItem>();
         static bool arriving;
-        static Func<StoreClient, List<GameItem>> getHeldStock;
+        static Type pageHelper;
 
         public void Init(ModManifest modManifest) => manifest = modManifest;
 
@@ -40,7 +40,7 @@ namespace BetterMerchantsStockReroll
             harmony?.UnpatchAll(manifest.ID);
             harmony = null;
             shopType = priceEffects = stashStock = null;
-            getHeldStock = null;
+            pageHelper = null;
             ClearRedirected(null);
         }
 
@@ -61,9 +61,7 @@ namespace BetterMerchantsStockReroll
 
             // Redirected offers are consumed on arrival. Keep the actual items
             // placed by that call so a reroll does not erase a one-time offer.
-            var pageHelper = ModReflect.FindType("StockPageHelper");
-            if (pageHelper != null)
-                getHeldStock = ModReflect.StaticMethod<Func<StoreClient, List<GameItem>>>(pageHelper, "GetHeldItems");
+            pageHelper = ModReflect.FindType("StockPageHelper");
             harmony = new Harmony(manifest.ID);
             harmony.Patch(ModReflect.Target(redirect, "PlaceAtShop"),
                 prefix: new HarmonyMethod(typeof(BetterMerchantsStock), nameof(BeforeRedirect)),
@@ -110,11 +108,12 @@ namespace BetterMerchantsStockReroll
             foreach (GameItem item in EmporiumEntry.Instance.backInvinvElement.childItems)
                 yield return item;
 
-            // Redirected one-time goods can also have overflowed into a native page.
-            StoreClient client = PlayerStore.Instance?.currentClientInstance?.GetClientBlueprint();
-            if (getHeldStock != null && client != null)
-                foreach (GameItem item in getHeldStock(client))
-                    yield return item;
+            // During RollStock the pages have no client yet. GetHeldItems returns
+            // an empty list until Better Merchants calls AdoptPages after the roll.
+            if (pageHelper != null)
+                foreach (var page in (List<GameGridInventory>)ModReflect.GetStatic(pageHelper, "pages"))
+                    foreach (GameItem item in page.childItems)
+                        yield return item;
         }
 
         (Action Generate, Action Rollback, Predicate<GameItem> Keep) GetStock(AfterhourLocation location)
@@ -128,7 +127,7 @@ namespace BetterMerchantsStockReroll
             bool stash = location.Id == StashId;
             string[] keys = stash
                 ? new[] { StashStockKey, "stash_shown" }
-                : new[] { "stock_carried." + slot, "auto_stock_shown." + slot, "jackson_redirect." + slot };
+                : new[] { "stock_carried." + slot, "auto_stock_shown." + slot, "jackson_redirect." + slot, "luck." + slot };
             string[] previousData = null;
             object previousStashOffers = null;
             var previousPositions = new Dictionary<GameItem, GridShape>();

@@ -38,7 +38,6 @@ internal sealed partial class StoryRuntimeFlow
             "x2_start" => Receiver() && Has("recording", "investigation") && Part(),
             "x2_read" => Receiver() && Has("recording", "investigation"),
             "x3" => Receiver() && Has("recording", "investigation", "credential"),
-            "beyond_the_world" => Receiver() && Has(StoryEvidence.EndingInputs(action)),
             _ => true
         };
     }
@@ -63,7 +62,7 @@ internal sealed partial class StoryRuntimeFlow
     private bool InspectEvidence(string key)
     {
         if (!Ready || _state == null || !Require(key)) return false;
-        if (!Owned().Any(x => x.identifier == "magnifier" && x.unitCount > 0))
+        if (!Owned().Any(x => x.unitCount > 0 && (x.identifier == "magnifier" || x.IsTag("MAGNIFYING_GLASS"))))
         { _message = AugText.Get("aug.a_magnifier_must_be_owned"); return false; }
         var s = _state;
         string action = key == "broken" ? "inspect_prosthetic" : "inspect_photo";

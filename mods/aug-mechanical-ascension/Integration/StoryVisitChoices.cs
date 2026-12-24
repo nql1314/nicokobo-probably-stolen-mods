@@ -16,7 +16,7 @@ internal sealed partial class StoryRuntimeFlow
             ConfirmLabel: AugText.Get("aug.confirm"), BackLabel: AugText.Get("aug.back_2"), ContinueLabel: AugText.Get("aug.continue"),
             LeaveLabel: AugText.Get("aug.end_the_visit"), FailureText: AugText.Get("aug.operation_not_confirmed_check_the_story_record"))
         {
-            RequireConfirmation = false,
+            RequireConfirmation = true,
             AllowMenuRefresh = true,
             NextPageLabel = AugText.Get("aug.more_choices"),
             PreviousPageLabel = AugText.Get("aug.previous_choices"),
@@ -37,16 +37,9 @@ internal sealed partial class StoryRuntimeFlow
             context.RequestId == request && context.RunId == run && context.SlotId == slot && Current();
         var ev = StoryCatalog.Events[9];
         var offers = ev.Options.Where(option => option.Id != "beyond_the_world" || StoryInvestigation.Complete(_state))
-            .Select(option => new OfficialSupplierOffer(option.Id, StoryCatalog.OptionLabel(ev, option, _state, null), "", context =>
+            .Select(option => new OfficialSupplierOffer(option.Id, StoryCatalog.OptionLabel(ev, option, _state, null), option.Result(), context =>
                 ValidSelection(context) ? ReplyToVisitChoice("E10", option.Id) : AugText.Get("aug.this_visit_has_expired"))).ToArray();
-        bool automaticEscape = StoryInvestigation.Complete(_state) &&
-            StoryRules.Denial(_state, Context(), "beyond_the_world") == null &&
-            HasPhysicalInputs("beyond_the_world", Owned());
-        return new(StoryCatalog.Body(ev, _state, null), offers)
-        {
-            AutomaticOfferId = automaticEscape ? "beyond_the_world" : null,
-            AutomaticDelaySeconds = 0.6
-        };
+        return new(StoryCatalog.Body(ev, _state, null), offers);
     }
 
     private void UpdateStoryVisit()

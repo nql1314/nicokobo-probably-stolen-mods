@@ -61,6 +61,7 @@ public class GameItem : GraphNodeStorage
     public void ModifyTag(string key, Action<TagState> action)
     { if (ThrowOnModify) { ThrowOnModify = false; throw new InvalidOperationException("Simulated state write failure"); } action(state.GetTag(key)); }
     public void SyncModifiedState() { }
+    public void Validate() { }
     public bool IsGameItemType(string type) => Types.Contains(type);
     public void SetGameItemType(string type) => Types.Add(type);
     public GameItem SetContentWindow(ItemWindow? window)

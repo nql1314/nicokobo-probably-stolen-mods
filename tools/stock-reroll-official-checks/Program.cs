@@ -307,6 +307,26 @@ foreach (string failure in new[] { "empty", "generate", "detach", "throw detach"
     Check(PlayerStore.instance.Payments.SequenceEqual(new[] { 10, 20, 10 }), "Night-shop fees advanced on failure or carried into another visit.");
 }
 
+// A paged shop opens the trade panel before anything is selected.
+{
+    var (mod, _, back, front) = Visit();
+    var location = new AfterhourLocation { Id = "better_merchants.shop.junker", Source = "better_merchants", ShowsStoreCounters = true };
+    MapUIManager.Instance.Current = location;
+    ModHook.Arrive(location.Id);
+    StockPageHelper.PageCount = 2;
+    NegociationUIManager.Instance.IsOpen = true;
+    var old = Item(front);
+    var held = Item(StockPageHelper.Inventory);
+    var selected = Item(back);
+    ModHelper.NightShopStock = (Func<AfterhourLocation, (Action, Action, Predicate<GameItem>)>)(_ =>
+        (() => Item(front), null, null));
+    mod.RerollCurrentStock();
+    Check(!old.Destroyed && !held.Destroyed && selected.parentInventory == back, "Replaced a pending Junker trade.");
+    selected.Destroy();
+    mod.RerollCurrentStock();
+    Check(old.Destroyed && held.Destroyed && front.childItems.Count == 1, "Junker page browser blocked reroll.");
+}
+
 // A Better Merchants location has a client instance but uses the night-shop transaction.
 {
     var (mod, _, back, front) = Visit();
@@ -688,6 +708,23 @@ using (var game = AssemblyDefinition.ReadAssembly(args[1]))
     bool pagedStock = game.MainModule.GetType("StockPageHelper") != null;
     string policyField = pagedStock ? "SupplyCallbacks" : "LegacySupplyCallbacks";
     var callbacks = (HashSet<string>)policy.GetField(policyField, BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+    // The compiler renumbered these suppliers between 1.0.1 releases. Audit the
+    // actual sale action for each visitor, excluding the junker tutorial and visit bookkeeping.
+    const string specialistType = "StoreClientListSpec+<>c";
+    var specialists = game.MainModule.GetType("StoreClientListSpec/<>c").Methods;
+    foreach (string factory in new[] { "CreateRetiredGunsmith", "CreateRetiredFarmer", "CreateRetiredAquafarmer",
+        "CreateRetiredRancher", "CreateRetiredWaterMerchant", "CreateRetiredWinemaker", "CreateRetiredJunker",
+        "CreateRetiredChemist", "CreateScalper" })
+    {
+        var sale = specialists.Single(m => m.Name.StartsWith("<" + factory + ">b__", StringComparison.Ordinal) &&
+            m.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "AddDirectSellingItemToTable" }));
+        Check(callbacks.Contains(specialistType + "." + sale.Name), "Missing supplier sale: " + sale.Name);
+    }
+    if (pagedStock)
+    {
+        var present = specialists.Select(m => specialistType + "." + m.Name).ToHashSet();
+        callbacks = callbacks.Where(c => !c.StartsWith(specialistType + ".", StringComparison.Ordinal) || present.Contains(c)).ToHashSet();
+    }
     // These full-release suppliers were absent even though every old policy
     // entry still existed. Check coverage against the production policy.
     foreach (string callback in new[]
@@ -699,8 +736,6 @@ using (var game = AssemblyDefinition.ReadAssembly(args[1]))
         "StoreClientListSupplier+<>c.<CreateCourrierPharma>b__6_0",
         pagedStock ? "StoreClientListSupplier+<>c__DisplayClass25_0.<CreateScavGenericSeller>b__0" : "StoreClientListSupplier+<>c__DisplayClass16_0.<CreateScavGenericSeller>b__0",
         pagedStock ? "StoreClientListSupplier+<>c__DisplayClass37_0.<CreateThiefGenericSeller>b__0" : "StoreClientListSupplier+<>c__DisplayClass27_0.<CreateThiefGenericSeller>b__0",
-        pagedStock ? "StoreClientListSpec+<>c.<CreateRetiredAquafarmer>b__26_0" : "StoreClientListSpec+<>c.<CreateRetiredAquafarmer>b__6_0",
-        pagedStock ? "StoreClientListSpec+<>c.<CreateScalper>b__35_1" : "StoreClientListSpec+<>c.<CreateScalper>b__15_1",
         "StoreClientListAppraisal+<>c.<CreateAppraisalRandom>b__3_0",
         "StoreClientListWanted+<>c.<CreateWanted1Return>b__5_0",
         "StoreClientListWanted+<>c.<CreateWanted2Return>b__9_0",

@@ -70,8 +70,9 @@ internal sealed partial class StoryRuntimeFlow
     {
         if (id.StartsWith("deadline:", StringComparison.Ordinal))
         {
-            var option = StoryCatalog.Events.First(x => x.Id == _state!.ActiveEventId).Options.First(x => x.Id == id[9..]);
-            return AugText.Get("aug.reply") + (option.Label());
+            var ev = StoryCatalog.Events.First(x => x.Id == _state!.ActiveEventId);
+            var option = ev.Options.First(x => x.Id == id[9..]);
+            return AugText.Get("aug.reply") + StoryCatalog.OptionLabel(ev, option, _state!);
         }
         return id switch
         {

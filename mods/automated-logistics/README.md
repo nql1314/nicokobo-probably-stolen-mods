@@ -2,7 +2,7 @@
 
 ## 当前版本与发布说明
 
-当前版本 **1.0.6**，物流终端、设备提示和设置可读取社区语言的翻译。发布包基于正式版 **0.46D / Steam Build 26525552**。[Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3831045864)
+当前源码版本 **1.0.7**，物流终端、设备提示和设置可读取社区语言的翻译。发布包基于正式版 **0.46D / Steam Build 26525552**。[Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3831045864)
 
 - 自动喂食器按原生容量连续补充各设备手动指定的粮食。
 - 提供补粮总开关及终端管理，指定种类保存在现有 v6 周目数据中。

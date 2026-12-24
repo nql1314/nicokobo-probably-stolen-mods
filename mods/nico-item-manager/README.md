@@ -2,7 +2,7 @@
 
 ## 当前版本与发布说明
 
-当前源码版本 **1.3.10**，适用于正式版 **0.46D / Steam Build 26525552**。[Steam 创意工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3829006987)
+当前源码版本 **1.3.11**，适用于正式版 **1.0.1.5 / Steam Build 27316719**。[Steam 创意工坊条目](https://steamcommunity.com/sharedfiles/filedetails/?id=3829006987)
 
 - 右键背包或自己桌面的自有物品，选择「物品管理」。也可悬停在物品上按 End 进入同一编辑页。
 - 只应用修改过的字段，保留原物品身份、位置与内容；关闭或取消丢弃草稿。
@@ -10,13 +10,13 @@
 
 完整变更见 [change.log](change.log)。
 
-Workshop release **1.3.10**. [Bilingual release notes](change.log)
+Workshop release **1.3.11**. [Bilingual release notes](change.log)
 
 1.3.6 新增实物编辑页的「复制指定数量／复制整叠」及放置位置选择，复制实物当前状态；未应用的编辑须先应用，非空容器须先取空。2026-11-07 版本号提升前的 1.3.5 构建曾通过仓库打包脚本安装到正式版游戏并核对文件；本次发布未重新安装或执行原生测试。
 
 版本：1.3.6 · 作者：NicoKobo
 
-当前维护基线为 Steam Build **26337366 / 0.46D**。本轮编译和正式版生产源码关联的离线回归覆盖原型编辑／释放等代码行为；逐标签原生效果、实际图形与跨进程重载以独立游戏测试记录为准。
+当前维护基线为 Steam Build **27316719 / 1.0.1.5**。本轮编译和正式版生产源码关联的离线回归覆盖原型编辑／释放等代码行为；逐标签原生效果、实际图形与跨进程重载以独立游戏测试记录为准。
 
 1.3.5 通过 Release 编译（0 警告、0 错误）、220 项针对性离线检查及当前原生扫描器源码检查（`detected=[]`、`hard=0`）。新增检查覆盖菜单与原生 `AddMaxLiquid` 的绑定；实际化学效果、界面与跨进程读档仍未进行游戏内验收。本次发布不安装到游戏。
 
@@ -105,7 +105,7 @@ Workshop release **1.3.10**. [Bilingual release notes](change.log)
 
 ## 本地构建
 
-适用于正式版内置 ModLoader，目标游戏版本 0.46D。构建与打包从仓库根目录运行：
+适用于正式版内置 ModLoader，目标游戏版本 1.0.1。构建与打包从仓库根目录运行：
 
 ```powershell
 dotnet build mods/nico-item-manager/NicoItemManager.csproj -c Release -p:NuGetAudit=false

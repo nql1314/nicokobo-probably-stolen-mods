@@ -27,6 +27,40 @@ namespace NicoItemManager
         internal string DisplayValue => Kind == TagValueKind.Bool ? (BoolValue ? "true" : "false") : Text;
     }
 
+    internal static class SeedOverrides
+    {
+        internal const string Marker = "NICO_ITEM_MANAGER_SEED_OVERRIDES";
+
+        // Bit positions are stored on the seed. Native factories stamp every stat,
+        // so presence of a stat alone cannot distinguish a user edit.
+        static int Bit(string key) => key switch
+        {
+            "HARVEST_QUANTITY" => 1,
+            "WATER_USE_RATE" => 2,
+            "REQUIRED_PROGRESS" => 4,
+            "HARVEST_ITEM_ID" => 8,
+            "REQUIRED_NUTRIMENT_LEVEL_TAG" => 16,
+            "REQUIRED_NUTRIMENT_RANGE_TAG" => 32,
+            "NUTRIMENT_USE_RATE" => 64,
+            "CONTAMINANT_EFFECT_MULT" => 128,
+            _ => 0
+        };
+
+        internal static void Record(GameItem item, string key)
+        {
+            int bit = Bit(key);
+            if (bit == 0 || !(item.IsTag("SEED_ITEM_TAG") || item.IsGameItemType("SEED") || item.IsGameItemType("MODIFIED_SEED"))) return;
+            // Edits are batched in state before ValidateShapeState refreshes modifiedState.
+            var tags = item.state.dict;
+            int mask = tags.TryGetValue(Marker, out var marker) ? marker.valueInt : 0;
+            mask = tags.TryGetValue(key, out var stat) && stat.valueEnabled ? mask | bit : mask & ~bit;
+            if (mask == 0) item.state.dict.Remove(Marker);
+            else tags[Marker] = new TagState(Marker, Marker).Enable().SetInt(mask);
+        }
+
+        internal static bool Has(int mask, string key) => (mask & Bit(key)) != 0;
+    }
+
     internal static class ItemTags
     {
         internal static readonly string[] PurityGrades = {
@@ -135,6 +169,7 @@ namespace NicoItemManager
                     if (edit.Removed)
                     {
                         item.DisableTag(key, true);
+                        SeedOverrides.Record(item, key);
                         continue;
                     }
                     if (!item.state.dict.TryGetValue(key, out TagState tag) || tag == null)
@@ -152,6 +187,7 @@ namespace NicoItemManager
                         }
                     }
                     tag.SetEnabled(edit.Enabled);
+                    SeedOverrides.Record(item, key);
                 }
                 if (changed) item.ValidateShapeState();
                 return null;

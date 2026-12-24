@@ -599,7 +599,7 @@ using (var game = AssemblyDefinition.ReadAssembly(args[1]))
         .Select(instruction => instruction.Operand).OfType<MethodReference>().Select(call => call.Name).ToArray();
     Check(highlightCalls.Contains("set_color") && !highlightCalls.Any(name => name is "SetText" or "SetFixedSize" or "Validate"),
         "The manage-row hover patch must set its color without resizing or validating the menu.");
-    Check(binary.Name.Name == "NicoItemManager" && binary.Name.Version.ToString() == "1.3.9.0", "The native DLL must use the current name and version.");
+    Check(binary.Name.Name == "NicoItemManager" && binary.Name.Version.ToString() == "1.3.11.0", "The native DLL must use the current name and version.");
     var entryType = binary.MainModule.GetType("NicoItemManager.NicoItemManagerMod");
     Check(!entryType.Methods.Single(method => method.Name == "OnEnable").Body.Instructions
         .Select(instruction => instruction.Operand).OfType<MethodReference>()

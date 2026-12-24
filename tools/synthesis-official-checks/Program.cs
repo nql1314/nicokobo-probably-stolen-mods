@@ -192,6 +192,51 @@ foreach (bool blast in new[] { false, true })
     Check(!SynthesisProduction.TryProcess(s.Machine, s.Battery, s.Input, s.Output, Recipe("P20")), "Blast recipe ran without module");
 }
 
+{
+    var s = Setup(SynthesisDefinitions.RefinerItem.Id);
+    Add(s.Modules, RefinerMetalRules.BlastModuleId);
+    Add(s.Input, "common_ore", 4);
+    var block = Add(s.Input, "compacted_scrap_metal", value: 21);
+    block.EnableTag("COMPACTED_MATERIAL_TAG");
+    block.GetTagReadonly("COMPACTED_MATERIAL_COUNT_INT").Enable().SetInt(2);
+    var refiner = SynthesisMachines.Create(SynthesisDefinitions.Machine(s.Machine.identifier));
+    var port = (GameGridInventory)refiner.Storages[2]!;
+    Check(port.mayInventoryAddItemFunc!(block, port), "Refiner rejected compacted scrap");
+    var recipe = SynthesisProduction.OrderRecipes(s.Machine, s.Input).First(r => RefinerMetalRules.IsSmelting(r.OutputRule));
+    Check(recipe.Code == "P21", "Packing scrap changed balanced blast selection");
+    PowerHelper.RefuseDraw = true;
+    try
+    {
+        Check(!SynthesisProduction.TryProcess(s.Machine, s.Battery, s.Input, s.Output, recipe) &&
+            block.GetTagReadonly("COMPACTED_MATERIAL_COUNT_INT").GetInt() == 2 && block.unitValue == 21 &&
+            s.Input.childItems.Single(i => i.identifier == "common_ore").unitCount == 4 && s.Output.childItems.Count == 0,
+            "Refused payment changed the block, ore or output");
+    }
+    finally { PowerHelper.RefuseDraw = false; }
+    Check(SynthesisProduction.TryProcess(s.Machine, s.Battery, s.Input, s.Output, recipe) &&
+        block.GetTagReadonly("COMPACTED_MATERIAL_COUNT_INT").GetInt() == 1 && block.unitValue == 11 &&
+        block.parentInventory == s.Input, "Partial block lost its remaining unit or value");
+    Check(SynthesisProduction.TryProcess(s.Machine, s.Battery, s.Input, s.Output, recipe) &&
+        s.Input.childItems.Count == 0 && block.Destroyed && s.Output.childItems.Count == 4,
+        "The final packed unit must be consumed exactly once");
+}
+
+{
+    var s = Setup(SynthesisDefinitions.RefinerItem.Id);
+    var loose = Add(s.Input, "scrap_metal");
+    var block = Add(s.Input, "compacted_scrap_metal", value: 200);
+    block.EnableTag("COMPACTED_MATERIAL_TAG");
+    block.GetTagReadonly("COMPACTED_MATERIAL_COUNT_INT").Enable().SetInt(20);
+    var recipe = Recipe("P19");
+    Check(SynthesisInterop.View(recipe).Ingredients.Single().Matches(block) &&
+        SynthesisProduction.TryProcess(s.Machine, s.Battery, s.Input, s.Output, recipe) && loose.Destroyed &&
+        block.GetTagReadonly("COMPACTED_MATERIAL_COUNT_INT").GetInt() == 19 && block.unitValue == 190,
+        "Loose and packed scrap did not share a normal batch in input order");
+    Check(SynthesisProduction.TryProcess(s.Machine, s.Battery, s.Input, s.Output, recipe) &&
+        block.GetTagReadonly("COMPACTED_MATERIAL_COUNT_INT").GetInt() == 17 && s.Output.childItems.Count == 2,
+        "A block alone should supply multiple units in one batch");
+}
+
 // Run each migrated recipe through the actual refiner transaction.
 foreach (var feedstock in GlassRecycling.Feedstocks)
 foreach (string mode in new[] { "glass", "full", "power", "furnace" })

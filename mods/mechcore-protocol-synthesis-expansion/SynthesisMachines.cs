@@ -26,7 +26,7 @@ internal static class SynthesisMachines
         MachineHelper.SetupModuleBay(modules, machine, allowedModuleTypes: new[] { "MODULE_TYPE_UNIVERSAL", "MODULE_TYPE_FURNACE" });
         MachineHelper.SetupManualSlot(note);
         input.mayInventoryAddItemFunc = (item, _) => GeneralHelper.IsItemOwned(item) &&
-            (ProductionCatalog.Recipes.Where(recipe => recipe.MachineId == definition.ItemId).Any(recipe => recipe.ItemInputs.Any(rule => SynthesisIngredients.Matches(item, rule))) ||
+            (ProductionCatalog.Recipes.Where(recipe => recipe.MachineId == definition.ItemId).Any(recipe => recipe.ItemInputs.Any(rule => SynthesisIngredients.Matches(item, rule, recipe.OutputRule))) ||
              ExtraRecipes.ForMachine(definition.ItemId).Any(recipe => recipe.Ingredients.Any(rule => rule.Matches(item))));
         output.mayInventoryAddItemFunc = (_, _) => false;
         machine.onLoaded += item =>

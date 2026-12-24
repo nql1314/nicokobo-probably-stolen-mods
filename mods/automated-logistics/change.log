@@ -1,3 +1,15 @@
+1.0.7 - 2026-12-16
+
+[b]简体中文[/b]
+[list]
+[*]配合机核协议 1.0.14，材料精炼机按压块内实际消耗的废金属份数补料。仓库里的压块只整块搬运，不超量补料。
+[/list]
+
+[b]English[/b]
+[list]
+[*]With Mechcore Protocol 1.0.14, the Material Refiner restocks the actual scrap units used from blocks. Stored blocks move intact only when the full amount is needed.
+[/list]
+
 1.0.6 - 2026-12-09
 
 [b]简体中文[/b]

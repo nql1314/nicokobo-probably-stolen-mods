@@ -17,11 +17,12 @@ internal static class Content
     internal static bool IsDevice(string id) => id is ResourceDevice or WaterDevice or PowerDevice;
     internal const string CapacityTag = "LIQUID_CONTAINER_CAPACITY";
     internal const string ContentsId = "nicokobo.automated_logistics.contents";
+    internal const string MaterialRefiner = "nicokobo.mechcore.synthesis.material_refiner";
     internal const string ElectromechanicalWorkbench = "nicokobo.mechcore.synthesis.synthesizer";
     internal static readonly string[] Supported =
     {
         "furnace", "water_purifier", "moisture_farm", "desequencer", "printer", "evaporator", "hydroponic", "plant_dna_manipulator", ManufacturingTerminal,
-        "nicokobo.mechcore.synthesis.material_refiner", ElectromechanicalWorkbench,
+        MaterialRefiner, ElectromechanicalWorkbench,
         "nicokobo.mechcore.synthesis.precision_assembler", "nicokobo.mechcore.synthesis.liquid_infusion_tower",
         "nicokobo.mechcore.synthesis.food_processor"
     };

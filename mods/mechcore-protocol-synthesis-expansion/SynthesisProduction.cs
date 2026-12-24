@@ -11,7 +11,7 @@ internal static class SynthesisProduction
     internal static IEnumerable<RecipeDefinition> OrderRecipes(GameItem machine, GameGridInventory input) =>
         RecipeOrder.Sort(machine.identifier, ProductionCatalog.AllRecipes,
             input.childItems.Where(item => item.identifier == "common_ore").Sum(item => (long)item.unitCount),
-            input.childItems.Where(item => item.identifier == "scrap_metal").Sum(item => (long)item.unitCount),
+            input.childItems.Sum(item => (long)RefinerScrap.Units(item)),
             machine.identifier == SynthesisDefinitions.RefinerItem.Id && SynthesisIngredients.HasBlast(machine));
 
     internal static bool TryProcess(GameItem machine, GameSlotInventory batterySlot, GameGridInventory input,
@@ -42,18 +42,27 @@ internal static class SynthesisProduction
         int power = MachineryHelper.GetMachinePowerUsage(machine);
         if (battery == null || (DevicePower.TryEnergy(battery, out int sharedEnergy)
             ? sharedEnergy < power : !PowerHelper.CanDrawPowerSource(battery, power))) return false;
-        var takes = extra == null ? SelectInputs(input, recipe) : SelectInputs(input, extra.Ingredients);
+        bool smelting = RefinerMetalRules.IsSmelting(recipe.OutputRule);
+        BatchInput? partialBlock = null;
+        var takes = smelting ? RefinerScrap.Select(input, recipe, out partialBlock) :
+            extra == null ? SelectInputs(input, recipe) : SelectInputs(input, extra.Ingredients);
         if (takes == null) return false;
-        decimal value = takes.Sum(take => checked(InputValue(take.Item) * take.Count));
-        long basis = checked((long)decimal.Ceiling((value * (100m + RecipeConfiguration.ProductionMarkupPercent(machine.identifier)) / 100m +
-            machine.GetTagReadonly(MachineryHelper.MACHINERY_DRAWN_POWER_BASE).GetInt()) / recipe.BaseOutputCount));
-        if (!ProductionBatch.Run(battery, input, output, takes, recipe.BaseOutputCount,
+        long basis = 0;
+        if (!smelting)
+        {
+            decimal value = takes.Sum(take => checked(InputValue(take.Item) * take.Count));
+            basis = checked((long)decimal.Ceiling((value * (100m + RecipeConfiguration.ProductionMarkupPercent(machine.identifier)) / 100m +
+                machine.GetTagReadonly(MachineryHelper.MACHINERY_DRAWN_POWER_BASE).GetInt()) / recipe.BaseOutputCount));
+        }
+        bool RunBatch() => ProductionBatch.Run(battery, input, output, takes, recipe.BaseOutputCount,
             () => extra == null ? recipe.OutputItemId : extra.ResolveOutputId(), (product, index) =>
             {
-                if (!RefinerMetalRules.IsSmelting(recipe.OutputRule)) ProductionValue.SetBasis(product, basis);
-                SynthesisQuality.Prepare(machine, recipe, product, takes.Select(take => (take.Item, take.Count)).ToArray());
-                ManufacturedProducts.Prepare(recipe, product, takes.Select(take => (take.Item, take.Count)).ToArray());
-            }, power)) return false;
+                if (!smelting) ProductionValue.SetBasis(product, basis);
+                var inputs = takes.Select(take => (take.Item, take.Count)).ToArray();
+                SynthesisQuality.Prepare(machine, recipe, product, inputs);
+                ManufacturedProducts.Prepare(recipe, product, inputs);
+            }, power);
+        if (!(partialBlock == null ? RunBatch() : RefinerScrap.RunWithPartialBlock(partialBlock, RunBatch))) return false;
         work.Commit();
         return true;
     }

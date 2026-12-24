@@ -1,13 +1,13 @@
 [h1]Food Processing 2.0[/h1]
 
-Give the fish, meat, crops and snacks on your shelves a second use. Two overnight machines offer [b]64 recipes, 50 custom foods and drinks, and 2 custom medical supplies[/b].
+Give the fish, meat, crops and snacks on your shelves a second use. Two overnight machines offer [b]67 recipes, 50 custom foods and drinks, and 5 custom medical supplies[/b].
 
 [b]Requires [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3831025262]NicoKobo Forge[/url].[/b] Subscribe to both mods, enable them and restart the game. New runs start with a Food Processing Guide; you can also look for it and the machines at Jackson’s night shop.
 
 [h2]What can you make?[/h2]
 
 [list]
-[*][b]Food Processor · 33 recipes[/b]. Dry small Nutrifruit, make a dinner for two with a large fish fillet and large fruit, or fry up fillerweed meat patties. You can also make base-game Peat, animal fat and industrial fish feed.
+[*][b]Food Processor · 36 recipes[/b]. Dry small Nutrifruit, make a dinner for two with a large fish fillet and large fruit, or fry up fillerweed meat patties. You can also make base-game Peat, animal fat and industrial fish feed. Pack basic, advanced or restricted medical kits and double-click to recover the original items.
 [*][b]Liquid Bottler · 31 recipes[/b]. Turn small fish fillets into chowder, use caffeine pills in Night Shift Jelly, or make base-game Soda and Energy Drink. Unpack a Nomore Care Kit to recover the original injector, basic bandage and rubbing alcohol. The injector keeps its original purity.
 [*][b]Three recipe tiers[/b]. Machine quality of 0, 50 and 100 unlocks ★, ★★ and ★★★ respectively. Each tier has a fixed processing markup of 25%, 50% or 100%. Every 100 performance adds a batch. Higher efficiency saves power.
 [*][b]Expand storage[/b]. Drop a metal ingot onto either machine to add one row to both its input and output grids. Each machine can gain up to four rows and keeps its upgrade level in the save.

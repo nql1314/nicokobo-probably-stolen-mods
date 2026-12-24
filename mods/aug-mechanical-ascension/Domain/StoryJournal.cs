@@ -29,7 +29,7 @@ internal static class StoryJournal
                 var ev = StoryCatalog.Events.First(x => x.Id == choice.EventId);
                 var option = StoryCatalog.RecordedOption(ev, choice.OptionId)!;
                 text.AppendLine(AugText.GetFor("aug.story.journal_date", english, choice.Day, ev.Title(english)));
-                text.AppendLine(option.Label(english));
+                text.AppendLine(StoryCatalog.OptionLabel(ev, option, state!, english));
                 text.AppendLine(Summary(ev.Id, option.Id, english));
                 text.AppendLine(AugText.GetFor("aug.story.journal_speaker", english, ev.SpeakerName(english), StoryReplies.Get(ev.Id, option.Id, english, state)));
                 text.AppendLine();
@@ -85,12 +85,12 @@ internal static class StoryJournal
             var ev = StoryCatalog.Events.First(x => x.Id == choice.EventId);
             var option = StoryCatalog.RecordedOption(ev, choice.OptionId)!;
             text += "\n" + AugText.GetFor("aug.story.journal_date", english, choice.Day, ev.Title(english)) + "\n" +
-                (option.Label(english)) + "\n" + Summary(ev.Id, option.Id, english) + "\n";
+                StoryCatalog.OptionLabel(ev, option, state, english) + "\n" + Summary(ev.Id, option.Id, english) + "\n";
         }
         if (state.ProstheticInspected) text += state.ProstheticMarksTransferred
             ? AugText.GetFor("aug.the_prosthetic_s_marks_and_full_scale", english)
             : AugText.GetFor("aug.the_marks_on_the_old_prosthetic_have", english);
-        if (state.Choice("E08") == "share" && state.CoreDisposition == "held" && !state.CoreConsented)
+        if (state.EndingId == null && state.Choice("E08") == "share" && state.CoreDisposition == "held" && !state.CoreConsented)
             text += AugText.GetFor("aug.lin_has_the_copy_right_click_the", english);
         if (state.CoreCustodyConsented && state.CoreDisposition == "held")
             text += AugText.GetFor("aug.the_core_wants_to_go_to_the_2", english);

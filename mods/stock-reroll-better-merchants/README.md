@@ -4,7 +4,9 @@
 
 Enable this patch alongside Stock Reroll and Better Merchants. In a Better Merchants night shop, press your Stock Reroll hotkey (F5 by default). Shops use Better Merchants' stock, prices, and nightly events. Transaction protection and reroll fees follow your Stock Reroll settings and reset on each visit.
 
-实现核对基线为 Better Merchants 2.0.1。 The integration was checked against Better Merchants 2.0.1.
+使用商品刷新 1.0.11 或更高版本时，废品特卖等店铺自动打开分页面板后，交易台为空即可按 F5 刷新。接口核对版本：Better Merchants 2.3.1。
+
+With Stock Reroll 1.0.11 or later, press F5 while browsing stock pages in shops such as Junker with the trade counter empty. API checked against Better Merchants 2.3.1.
 
 ## 社区维护 / Community maintenance
 

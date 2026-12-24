@@ -118,7 +118,7 @@ namespace StockReroll
                     return;
                 }
 
-                string blockingState = GetBlockingState(store, ui);
+                string blockingState = GetBlockingState(store, ui, emporium);
                 if (blockingState != null)
                 {
                     log.Warning($"Reroll blocked by active state: {blockingState}.");
@@ -527,16 +527,19 @@ namespace StockReroll
             ReportReroll(S.NightShopSuccess(oldCount, newCount), fee);
         }
 
-        static string GetBlockingState(PlayerStore store, StoreUIManager ui)
+        static string GetBlockingState(PlayerStore store, StoreUIManager ui, EmporiumEntry emporium)
         {
-            // Normal dialogue/typing and item magnification are presentation
-            // states, not transactions. Blocking them made ordinary interaction
-            // permanently prevent the hotkey from working.
-            // A selected weighing-counter item remains set after closing the
-            // UI. Only an open trade/bargain panel blocks replacement.
-            if (NegociationUIManager.Instance != null && NegociationUIManager.Instance.IsOpen
-                || BargainUIManager.Instance != null && BargainUIManager.Instance.IsOpen)
+            if (BargainUIManager.Instance != null && BargainUIManager.Instance.IsOpen)
                 return "negotiation";
+            if (NegociationUIManager.Instance != null && NegociationUIManager.Instance.IsOpen)
+            {
+                // AdoptPages opens this panel just to show the page controls.
+                var location = MapUIManager.Instance?.Current;
+                if (location?.Source != "better_merchants" || !location.ShowsStoreCounters
+                    || emporium.backInvinvElement?.childItems?.Count != 0
+                    || !StockPages.HasMultiplePages(store.currentClientInstance?.GetClientBlueprint()))
+                    return "negotiation";
+            }
             if (store.isClientBeingArrested)
                 return "client-arrest";
             if (store.isHandlingShootout || ui.isShootingMode)

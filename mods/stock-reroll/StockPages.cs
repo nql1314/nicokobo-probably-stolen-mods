@@ -17,6 +17,9 @@ namespace StockReroll
         static readonly Action Clear = PageHelper == null
             ? null : ModReflect.StaticMethod<Action>(PageHelper, "Clear");
 
+        internal static bool HasMultiplePages(StoreClient client) =>
+            client != null && GetPageCount != null && GetPageCount(client) > 1;
+
         readonly StoreClient client;
         readonly Predicate<GameItem> keep;
         readonly IReadOnlyList<GameItem> original;

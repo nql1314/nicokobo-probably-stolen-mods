@@ -357,7 +357,7 @@ internal sealed partial class StoryRuntimeFlow(NativeSessionBridge bridge, Actio
                         if (testEventId != null)
                         {
                             log($"[StoryTest] event={testEventId}; choice={option.Id}");
-                            return StoryReplies.Get(ev!.Id, option.Id, null);
+                            return StoryReplies.Get(ev!.Id, option.Id, null, _state);
                         }
                         return ReplyToVisitChoice(ev?.Id, option.Id);
                     })).ToArray(),

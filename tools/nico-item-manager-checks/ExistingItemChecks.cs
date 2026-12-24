@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 using NicoItemManager;
 
 internal static class ExistingItemChecks
@@ -19,6 +20,51 @@ internal static class ExistingItemChecks
         {
             try { action(); return false; }
             catch (InvalidOperationException) { return true; }
+        }
+
+        var seed = Item();
+        seed.itemTypes.Add("SEED");
+        seed.ModifyTag("HARVEST_QUANTITY", tag => tag.Enable().SetInt(3));
+        seed.ModifyTag("WATER_USE_RATE", tag => tag.Enable().SetInt(100));
+        using (var draft = new ItemEditor(seed))
+        {
+            var water = draft.ReadNumericTags().Single(tag => tag.Key == "WATER_USE_RATE");
+            water.Text = "0";
+            draft.ApplyTag(water);
+            check(!seed.IsTag(SeedOverrides.Marker) && draft.ReadTags().All(tag => tag.Key != SeedOverrides.Marker),
+                "Draft overrides must remain private until Apply and stay out of the editable tag list.");
+            draft.ApplyExisting();
+        }
+        using (var reopened = new ItemEditor(seed))
+        {
+            check(reopened.ReadNumericTags().Any(tag => tag.Key == "WATER_USE_RATE" && tag.Text == "0"),
+                "Zero water consumption must remain an editable numeric seed stat after applying and reopening.");
+            int mask = reopened.Int(SeedOverrides.Marker);
+            check(SeedOverrides.Has(mask, "WATER_USE_RATE") && !SeedOverrides.Has(mask, "HARVEST_QUANTITY"),
+                "An applied water edit must not override the factory-stamped harvest quantity.");
+        }
+
+        DirectoryMaster.Factories["seed"] = () =>
+        {
+            var fresh = new GameItemElement { identifier = "seed", itemTypes = new() { "SEED" } };
+            fresh.ModifyTag("HARVEST_QUANTITY", tag => tag.Enable().SetInt(3));
+            fresh.ModifyTag("WATER_USE_RATE", tag => tag.Enable().SetInt(100));
+            return fresh;
+        };
+        using (var draft = new ItemEditor("seed"))
+        {
+            foreach (var stat in draft.ReadNumericTags())
+            {
+                stat.Text = stat.Key == "HARVEST_QUANTITY" ? "45" : "0";
+                draft.ApplyTag(stat);
+            }
+            var saved = JsonConvert.DeserializeObject<ItemConfiguration>(JsonConvert.SerializeObject(draft.Capture()));
+            var fresh = DirectoryMaster.Factories["seed"]();
+            saved.ApplyTo(fresh);
+            int mask = fresh.GetTagReadonly(SeedOverrides.Marker).GetInt();
+            check(SeedOverrides.Has(mask, "HARVEST_QUANTITY") && SeedOverrides.Has(mask, "WATER_USE_RATE")
+                && fresh.GetTagReadonly("HARVEST_QUANTITY").GetInt() == 45 && fresh.GetTagReadonly("WATER_USE_RATE").GetInt() == 0,
+                "A saved seed preset must apply both overrides to a newly created seed.");
         }
 
         var original = Item(8);

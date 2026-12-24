@@ -39,7 +39,7 @@ namespace NicoItemManager
         internal List<TagEdit> ReadNumericTags() => ReadTags().Where(edit => edit.Enabled
             && (edit.Kind == TagValueKind.Int || edit.Kind == TagValueKind.Float || edit.Kind == TagValueKind.Double)).ToList();
 
-        bool IsManagedTag(string key) => IsModule && ModuleEditing.ManagedTags.Contains(key)
+        bool IsManagedTag(string key) => key == SeedOverrides.Marker || IsModule && ModuleEditing.ManagedTags.Contains(key)
             || IsLiquid && (key == "LIQUID_CONTAINER_CAPACITY" || Liquid.Liquids.Any(liquid => liquid.currentPart == key))
             || ManagedPropertyTags().Contains(key);
 
@@ -273,6 +273,9 @@ namespace NicoItemManager
             foreach (var pair in changes)
                 if (pair.Value == null) target.state.dict.Remove(pair.Key);
                 else target.state.dict[pair.Key] = pair.Value.Clone();
+            // Older presets contain the edited tags but no override mask.
+            if (!changes.ContainsKey(SeedOverrides.Marker))
+                foreach (string key in changes.Keys) SeedOverrides.Record(target, key);
             ApplyPurity(target, changes);
             target.ValidateShapeState();
             if (module) ModuleEffectHelper.ResetAllTempStat(target);

@@ -44,10 +44,11 @@ if (mode === 'pages') {
       zh += '\n需要单独安装[url=https://www.nexusmods.com/probablystolen/mods/270]正式版 NicoKobo Forge[/url]。';
       en += '\nRequires the full-release [url=https://www.nexusmods.com/probablystolen/mods/270]NicoKobo Forge[/url], installed separately.';
     }
-    zh += '\n\n' + (await readFile(resolve(source, 'workshop-description.zh-CN.txt'), 'utf8')).replaceAll('订阅后', '安装后').replaceAll('请同时订阅并启用', '请同时安装并启用');
-    en += '\n\n' + (await readFile(resolve(source, 'workshop-description.txt'), 'utf8')).replaceAll('After subscribing,', 'After installing,').replaceAll('Subscribe to and enable', 'Install and enable');
+    zh += '\n\n' + (await readFile(resolve(source, 'workshop-description.zh-CN.txt'), 'utf8')).replaceAll('订阅', '安装');
+    en += '\n\n' + (await readFile(resolve(source, 'workshop-description.txt'), 'utf8')).replaceAll('After subscribing,', 'After installing,').replaceAll('Subscribe to ', 'Install ');
     let body = [zh, en].join('\n\n');
     body = body.replaceAll('https://steamcommunity.com/sharedfiles/filedetails/?id=3831025262', 'https://www.nexusmods.com/probablystolen/mods/270')
+      .replaceAll('https://steamcommunity.com/sharedfiles/filedetails/?id=3831045864', 'https://www.nexusmods.com/probablystolen/mods/836')
       .replace(/\[h([1-6])\]([\s\S]*?)\[\/h\1\]/g, (_, level, text) => `[size=${Math.max(3, 7 - Number(level))}][b]${text}[/b][/size]`)
       .replaceAll('[olist]', '[list=1]').replaceAll('[/olist]', '[/list]')
       .replace(/\[table\]([\s\S]*?)\[\/table\]/g, (_, table) => '[list]\n' + [...table.matchAll(/\[tr\]([\s\S]*?)\[\/tr\]/g)]
@@ -136,12 +137,12 @@ if (mode === 'plan') {
     const end = lines.findIndex((line, i) => i > 0 && /^\d+\.\d+\.\d+(?:\.\d+)?\s*[-|·(]/.test(line));
     const changelog = `[b]正式版 / Full release · ${version}[/b]\n\n` + lines.slice(0, end < 0 ? undefined : end).join('\n');
     const item = { ...mapping, targetVersion: version, archive, archiveSize,
-      displayName: `${mapping.name} - Full Release`, changelog,
-      description: `Probably Stolen full release, native ModLoader. Extract the ${mapping.folder} folder into the game's Mods directory, enable it in Mods, and restart. ` +
-        (mapping.requiresForge ? 'Requires the full-release NicoKobo Forge; install it separately. ' : '') +
-        `正式版原生 ModLoader：将 ${mapping.folder} 文件夹放入游戏 Mods 目录，启用并重启。` +
-        (mapping.requiresForge ? '需要单独安装正式版 NicoKobo Forge。' : '') +
-        ' Demo / MelonLoader files remain available separately; do not mix the two loaders.' };
+      displayName: mapping.displayName ?? `${mapping.name} - Full Release`, changelog,
+      description: '正式版：解压到 Mods，启用后重启。' +
+        (mapping.requiresForge ? '需另装 NicoKobo Forge。' : '') +
+        ' Full game: extract to Mods, enable and restart.' +
+        (mapping.requiresForge ? ' Install NicoKobo Forge separately.' : '') +
+        ' Not for Demo/MelonLoader.' };
     if (mapping.id) {
       const current = await remote(mapping.id);
       const nativeFiles = current.files.filter(file => mapping.fileGroupId ? file.fileGroupId === mapping.fileGroupId : file.name === item.displayName);

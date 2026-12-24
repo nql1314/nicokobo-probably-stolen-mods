@@ -4,8 +4,13 @@ internal static class StoryReplies
 {
     internal static string Get(string eventId, string option, bool? en, StoryState? state = null)
     {
-        if (eventId == "E08" && option == "share" && state?.Choice("E03") == "pretend")
-            return AugText.GetFor("aug.you_tell_her_the_truth_the_amnesia", en);
+        if (eventId == "E08" && option == "share")
+        {
+            if (state?.Choice("E03") == "pretend")
+                return AugText.GetFor("aug.you_tell_her_the_truth_the_amnesia", en);
+            if (state?.Choice("E07") == "withhold_name")
+                return AugText.GetFor("aug.story.e08.redacted", en);
+        }
         return (eventId, option) switch
         {
             ("E01", "refund") => AugText.GetFor("aug.fine_i_ll_take_the_money_and", en),

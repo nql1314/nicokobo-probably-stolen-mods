@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace StockReroll
 {
-    // Native supply callbacks rechecked against 100-Rev13 and 101-Rev2.
+    // Native supply callbacks reviewed for 0.46D, 1.0.1.2 and 1.0.1.5.
     // The exact compiler-generated identities differ between these builds. Do not
     // approve a whole client family: its other actions can spend cash, leave,
     // change visit counters, grant rewards or advance a tutorial.
@@ -71,6 +71,15 @@ namespace StockReroll
                 Lambda("CreateRetiredWaterMerchant", 8, 28), Lambda("CreateRetiredWinemaker", 9, 29),
                 Lambda("CreateRetiredJunker", 10, 30), Lambda("CreateRetiredChemist", 12, 32),
                 Lambda("CreateRetiredAquafarmer", 6, 26), Lambda("CreateScalper", 15, 35, 1));
+            // Build 27316719 renumbered these sale actions. Keep both exact sets
+            // for 1.0.1; the junker intro and scalper's first-visit action are separate.
+            if (beta)
+                Add(callbacks, "StoreClientListSpec+<>c",
+                    "<CreateRetiredGunsmith>b__29_0", "<CreateRetiredFarmer>b__32_0",
+                    "<CreateRetiredAquafarmer>b__34_0", "<CreateRetiredRancher>b__35_0",
+                    "<CreateRetiredWaterMerchant>b__36_0", "<CreateRetiredWinemaker>b__37_0",
+                    "<CreateRetiredJunker>b__38_0", "<CreateRetiredChemist>b__40_0",
+                    "<CreateScalper>b__43_1");
             Add(callbacks, "StoreClientListSurplus+<>c",
                 "<CreateFoodSurplusClient>b__0_0", "<CreateFoodSurplusClient>b__0_1",
                 "<CreateMedicalSurplusClient>b__1_0", "<CreateMedicalSurplusClient>b__1_1",

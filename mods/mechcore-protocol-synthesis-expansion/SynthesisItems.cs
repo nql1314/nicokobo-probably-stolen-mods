@@ -42,6 +42,11 @@ internal static class SynthesisItems
                 {
                     item.DisableTag("AUG_SCANNER_TAG"); item.DisableTag("NOT_FOR_RESALE");
                     item.forceDisableUse = false;
+                    EnableMagnifier(item);
+                    item.onLoaded += EnableMagnifier;
+                    item.maySelectSlotItemFunc = item.canSelectSlotItemFunc = (_, _, _) => true;
+                    item.mayThisTargetItemFunc = item.canThisTargetItemFunc = (_, target) => target.IsTag("INSPECTABLE_TAG");
+                    item.onThisTargetItemFunc = (_, target) => InspectionUIManager.Instance.OnInspectItem(target);
                     var slot = AugScanner.GetBatterySlot(item);
                     if (slot == null) throw new InvalidOperationException("Cyber eye battery slot missing");
                     slot.mayInventoryAddItemFunc = (candidate, _) => candidate.unitCount == 1 && GeneralHelper.IsItemOwned(candidate) &&
@@ -70,6 +75,13 @@ internal static class SynthesisItems
             return item;
         }
         catch { if (item.parentInventory == null) Nicokobo.ModUtilities.ItemGraphCleanup.Destroy(item); throw; }
+    }
+
+    // Older saves replace the factory tags with the pre-upgrade scanner state.
+    private static void EnableMagnifier(GameItem item)
+    {
+        item.EnableTag("MAGNIFYING_GLASS");
+        item.EnableTag("CAN_USE_ON_NON_OWNED_TAG");
     }
 
     private static void AssignText(GameItem item, ItemDefinition definition)

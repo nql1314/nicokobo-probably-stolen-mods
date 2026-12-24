@@ -43,7 +43,7 @@ internal sealed partial class StoryRuntimeFlow
             // Capture can run while a page is only being constructed. The explicit
             // continuation is reachable after the visible confession, and owns its receipt.
             if (!_state.ConfessionHeard)
-                return new(StoryEvidence.MainRecord(null) + "\n\n" + ev.Dialogue(),
+                return new(ev.Dialogue(),
                     [new("heard_confession", AugText.Get("aug.i_ve_heard_you_let_s_talk"), "", context =>
                     {
                         if (!ValidSelection(context) || !Require("recording", "credential")) return _message;

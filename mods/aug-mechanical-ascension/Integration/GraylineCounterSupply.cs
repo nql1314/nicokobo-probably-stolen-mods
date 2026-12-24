@@ -60,9 +60,10 @@ internal sealed partial class StoryRuntimeFlow
             .Select(row => GraylineName(row.ItemId) + AugText.Get("aug.provider_unavailable_or_category_disabled")).ToArray();
         if (unavailable.Length != 0)
             _graylineUnavailable = AugText.Get("aug.unavailable_stock") + string.Join(AugText.Get("aug.format"), unavailable);
-        _graylineCounterDialogue = new Dialogue().SetText(AugText.Get("aug.grayline"),
-            AugText.Get("aug.the_supplies_are_on_the_counter_take") +
-            (string.IsNullOrEmpty(_graylineUnavailable) ? "" : "\n" + _graylineUnavailable));
+        var greeting = string.IsNullOrEmpty(_graylineUnavailable)
+            ? AugText.Get("aug.the_supplies_are_on_the_counter_take")
+            : AugText.Get("aug.grayline.short_shipment");
+        _graylineCounterDialogue = new Dialogue().SetText(AugText.Get("aug.grayline"), greeting);
         _graylineCounterDialogue.isMainDialog = true;
         // A regular supplier's line ends without sending him away. Native item
         // selection and negotiation then control purchases and dismissal.

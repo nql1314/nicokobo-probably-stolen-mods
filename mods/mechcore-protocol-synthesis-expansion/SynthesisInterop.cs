@@ -7,7 +7,7 @@ namespace MechcoreProtocol.SynthesisExpansion;
 internal static class SynthesisInterop
 {
     internal static RecipeView View(RecipeDefinition recipe) => new(recipe.Id, recipe.MachineId,
-        recipe.ItemInputs.Select(rule => new IngredientView(rule.ResourceId, rule.Amount, item => SynthesisIngredients.Matches(item, rule),
+        recipe.ItemInputs.Select(rule => new IngredientView(rule.ResourceId, rule.Amount, item => SynthesisIngredients.Matches(item, rule, recipe.OutputRule),
             ContentText.RequirementText(rule, false), ContentText.RequirementText(rule, true))
         { LocalizedLabel = () => ContentText.LocalizedRequirement(rule) }), recipe.OutputItemId, recipe.BaseOutputCount,
         isAvailableFor: machine => !RefinerMetalRules.IsSmelting(recipe.OutputRule) ||
