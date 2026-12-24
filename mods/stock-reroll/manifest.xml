@@ -6,7 +6,7 @@
   <ModVersion>1.0.12</ModVersion>
   <Description>刷新当前顾客及杰克逊博士夜间商店的未购买商品，支持自定义快捷键和交易保护。
 Reroll unpurchased customer and Dr. Jackson night-shop stock, with configurable hotkeys and transaction protection.</Description>
-  <GameVersions><Version>0.46D</Version><Version>1.0.1</Version><Version>1.0.2</Version></GameVersions>
+  <GameVersions><Version>0.46D</Version><Version>1.0.1-1.0.2</Version></GameVersions>
   <Prerequisites />
   <Assemblies><Assembly>StockReroll.dll</Assembly></Assemblies>
   <Capabilities />

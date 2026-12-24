@@ -6,7 +6,7 @@
   <ModVersion>1.0.5</ModVersion>
   <Description>摸包客开局，包含 31 种目标职业、6 种夜间事件，以及熟练度、情报和逃跑烟幕弹。
 A pickpocket starting scenario with 31 target roles, six night events, proficiency, intel and escape smoke grenades.</Description>
-  <GameVersions><Version>0.46D</Version></GameVersions>
+  <GameVersions><Version>0.46D</Version><Version>1.0.2</Version></GameVersions>
   <Assemblies><Assembly>DefinitelyStolen.dll</Assembly></Assemblies>
   <Prerequisites><Mod>nicokobo.forge</Mod></Prerequisites>
   <Capabilities />

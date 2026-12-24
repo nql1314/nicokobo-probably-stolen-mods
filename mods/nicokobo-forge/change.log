@@ -1,4 +1,16 @@
-﻿1.0.14 - 2026-12-09
+﻿1.0.15 - 2026-12-24
+
+[b]简体中文[/b]
+[list]
+[*]适配游戏 1.0.2.2（Build 27617545）：移除对 ModUIManager 的名称/搜索补丁以通过新版模组扫描检查。模组设置窗口与物品来源名翻译保持不变。
+[/list]
+
+[b]English[/b]
+[list]
+[*]Updated for game 1.0.2.2 (Build 27617545): removed ModUIManager name/search patches to pass the updated mod scanner. Config window and item source name localization remain unchanged.
+[/list]
+
+1.0.14 - 2026-12-09
 
 [b]简体中文[/b]
 [list]

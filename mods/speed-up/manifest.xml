@@ -6,7 +6,7 @@
   <ModVersion>1.0.10</ModVersion>
   <Description>调整对话、顾客和卷帘门速度，支持局内全局倍速。
 Adjust dialogue, customer and shutter speeds, with an optional global speed multiplier during play.</Description>
-  <GameVersions><Version>0.46D</Version></GameVersions>
+  <GameVersions><Version>0.46D</Version><Version>1.0.2</Version></GameVersions>
   <Prerequisites />
   <Assemblies><Assembly>SpeedUp.dll</Assembly></Assemblies>
   <Capabilities />

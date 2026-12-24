@@ -10,8 +10,7 @@ internal static class NativeModNames
 {
     private static IEnumerable<MethodBase> TargetMethods()
     {
-        yield return AccessTools.Method(typeof(ModUIManager), "CreateRow");
-        yield return AccessTools.Method(typeof(ModUIManager), "ShowMod");
+        // Game 1.0.2.2 (ModScanner v6) refuses any patch/AccessTools target on ModUIManager.
         yield return AccessTools.Method(typeof(ModConfigWindow), nameof(ModConfigWindow.Open));
         yield return AccessTools.Method(typeof(ModSourceHelper), nameof(ModSourceHelper.GetModDisplayName));
         yield return AccessTools.Method(typeof(ModSourceHelper), nameof(ModSourceHelper.GetItemModName));
@@ -48,18 +47,5 @@ internal static class NativeModNames
         if (modId == null || !modId.StartsWith("nicokobo.", StringComparison.Ordinal)) return null;
         // Forge also carries translations for disabled mods whose own tables have not loaded.
         return ModText.Find(modId, "package.name", ModText.LocaleCode, ForgeMod.Id, "mod.name." + modId);
-    }
-}
-
-[HarmonyPatch(typeof(ModUIManager), "Matches")]
-internal static class NativeModNameSearch
-{
-    private static void Postfix(ModElement element, string ___filter, ref bool __result)
-    {
-        if (__result || element.ModID?.StartsWith("nicokobo.", StringComparison.Ordinal) != true) return;
-
-        // The native search already checks the translated row name and the ID.
-        var mod = ModLoader.Mods.Find(entry => entry.Manifest.ID == element.ModID);
-        __result = mod?.Manifest.Name?.IndexOf(___filter, StringComparison.OrdinalIgnoreCase) >= 0;
     }
 }
